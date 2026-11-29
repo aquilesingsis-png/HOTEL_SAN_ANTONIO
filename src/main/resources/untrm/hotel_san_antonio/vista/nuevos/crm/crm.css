@@ -1,0 +1,21 @@
+.crm-root { -fx-background-color: #fbfaf8; -fx-font-family: 'Segoe UI'; -fx-text-fill: #2c2118; }
+.crm-title { -fx-font-size: 27px; -fx-font-weight: bold; -fx-text-fill: #2f1809; }
+.crm-subtitle { -fx-font-size: 14px; -fx-text-fill: #75695e; }
+.crm-section { -fx-background-color: white; -fx-border-color: #e7ddd0; -fx-border-radius: 12px; -fx-background-radius: 12px; -fx-padding: 18px; }
+.crm-section-title { -fx-font-size: 19px; -fx-font-weight: bold; -fx-text-fill: #3b210f; }
+.crm-kpi { -fx-background-color: #fffaf1; -fx-border-color: #eadbc5; -fx-border-radius: 12px; -fx-background-radius: 12px; -fx-padding: 14px; }
+.crm-kpi-label { -fx-font-size: 12px; -fx-text-fill: #665a50; }
+.crm-kpi-value { -fx-font-size: 26px; -fx-font-weight: bold; -fx-text-fill: #3b210f; }
+.crm-icon { -fx-background-color: #f5e6c8; -fx-background-radius: 12px; -fx-padding: 10px; -fx-font-size: 22px; -fx-text-fill: #a87425; }
+.crm-primary { -fx-background-color: #b8862d; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 7px; -fx-padding: 10px 17px; -fx-cursor: hand; }
+.crm-secondary { -fx-background-color: white; -fx-text-fill: #5a3516; -fx-border-color: #cba66b; -fx-border-radius: 7px; -fx-background-radius: 7px; -fx-padding: 9px 15px; -fx-cursor: hand; }
+.crm-table { -fx-background-color: white; -fx-border-color: #e7ddd0; -fx-border-radius: 9px; -fx-background-radius: 9px; }
+.crm-table .column-header-background { -fx-background-color: #f7efe2; }
+.crm-table .column-header, .crm-table .filler { -fx-background-color: #f7efe2; -fx-border-color: transparent; }
+.crm-table .column-header .label { -fx-text-fill: #4a3524; -fx-font-weight: bold; }
+.crm-tabs .tab-header-background { -fx-background-color: transparent; }
+.crm-tabs .tab { -fx-background-color: #f8f5f0; -fx-border-color: #e7ddd0; -fx-border-radius: 8px 8px 0 0; -fx-background-radius: 8px 8px 0 0; -fx-padding: 8px 18px; }
+.crm-tabs .tab:selected { -fx-background-color: #b8862d; }
+.crm-tabs .tab:selected .tab-label { -fx-text-fill: white; -fx-font-weight: bold; }
+.crm-tabs .tab-label { -fx-text-fill: #3b210f; -fx-font-size: 14px; }
+.crm-tabs .tab-content-area { -fx-border-color: #e7ddd0; -fx-background-color: white; }

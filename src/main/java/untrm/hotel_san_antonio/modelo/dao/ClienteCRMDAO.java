@@ -10,6 +10,8 @@ import java.util.List;
 import untrm.hotel_san_antonio.modelo.ClienteResumen;
 import untrm.hotel_san_antonio.modelo.ClienteMetricas;
 import untrm.hotel_san_antonio.modelo.PerfilCliente;
+import untrm.hotel_san_antonio.modelo.EstadiaCRM;
+import untrm.hotel_san_antonio.modelo.ConsumoCRM;
 
 /** Consultas agregadas del CRM; cada bloque de historiales se agrega antes de unirlo. */
 public class ClienteCRMDAO {
@@ -70,6 +72,9 @@ public class ClienteCRMDAO {
             return new ClienteResumen(rs.getInt("id_huesped"),rs.getString("documento"),rs.getString("nombre"),rs.getString("telefono"),rs.getString("email"),estadias,rs.getInt("noches"),rs.getBigDecimal("gasto"),rs.getDate("ultima_visita")==null?null:rs.getDate("ultima_visita").toLocalDate(),segmento(estadias),rs.getString("nivel")==null?"Sin nivel":rs.getString("nivel"),rs.getInt("puntos"));
         }}
     }
+
+    public List<EstadiaCRM> estancias(Connection c,int id)throws SQLException{List<EstadiaCRM> r=new ArrayList<>();String q="SELECT r.id_reserva,r.fecha_checkin,r.fecha_checkout,h.numero,t.nombre,DATEDIFF(r.fecha_checkout,r.fecha_checkin),r.monto_total,r.estado FROM reserva r JOIN habitacion h ON h.id_habitacion=r.id_habitacion JOIN tipo_habitacion t ON t.id_tipo=h.id_tipo WHERE r.id_huesped=? ORDER BY r.fecha_checkin DESC";try(PreparedStatement p=c.prepareStatement(q)){p.setInt(1,id);try(ResultSet s=p.executeQuery()){while(s.next())r.add(new EstadiaCRM(String.format("R-%04d",s.getInt(1)),s.getDate(2).toLocalDate(),s.getDate(3).toLocalDate(),s.getString(4),s.getString(5),s.getInt(6),s.getBigDecimal(7),s.getString(8)));}}return r;}
+    public List<ConsumoCRM> consumos(Connection c,int id)throws SQLException{List<ConsumoCRM> r=new ArrayList<>();String q="SELECT v.fecha_venta,COALESCE(c.nombre,'Tienda'),COALESCE(p.nombre,'Consumo'),d.subtotal,IF(v.id_comprobante IS NULL,'PENDIENTE','PAGADO') FROM venta_tienda v JOIN detalle_venta d ON d.id_venta=v.id_venta JOIN producto p ON p.id_producto=d.id_producto LEFT JOIN categoria c ON c.id_categoria=p.id_categoria WHERE v.id_huesped=? ORDER BY v.fecha_venta DESC";try(PreparedStatement p=c.prepareStatement(q)){p.setInt(1,id);try(ResultSet s=p.executeQuery()){while(s.next())r.add(new ConsumoCRM(s.getTimestamp(1).toLocalDateTime().toLocalDate(),s.getString(2),s.getString(3),s.getBigDecimal(4),s.getString(5)));}}return r;}
 
     public PerfilCliente perfil(Connection con, int idHuesped) throws SQLException {
         String sql = "SELECT id_perfil,id_huesped,estado_participacion,canal_contacto,consentimiento_comercial,fecha_consentimiento FROM crm_perfil WHERE id_huesped=?";

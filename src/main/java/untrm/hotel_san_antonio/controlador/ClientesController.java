@@ -68,6 +68,15 @@ public class ClientesController {
         catch (IOException | SecurityException e) { Alertas.mostrarError("Clientes", e.getMessage()); }
     }
 
+    /** Reutiliza el formulario oficial donde el sistema registra un huésped y su primera reserva. */
+    @FXML private void nuevoCliente() {
+        try {
+            Navegacion.abrirModal("/untrm/hotel_san_antonio/vista/Reserva/Nueva_reserva.fxml", "Registrar huésped");
+        } catch (IOException | SecurityException e) {
+            Alertas.mostrarError("Registrar huésped", "No se pudo abrir el formulario de registro.\n\n" + e.getMessage());
+        }
+    }
+
     private void cargar() {
         String texto = txtBuscar.getText() == null ? "" : txtBuscar.getText().trim();
         consulta.lanzar(tabla, () -> {

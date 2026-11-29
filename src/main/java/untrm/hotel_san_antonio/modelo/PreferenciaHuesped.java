@@ -16,6 +16,7 @@ public class PreferenciaHuesped {
     public int getIdPreferencia(){return idPreferencia;} public int getIdHuesped(){return idHuesped;}
     public String getTipo(){return tipo;} public String getValor(){return valor;}
     public String getObservaciones(){return observaciones;} public String getEstado(){return estado;}
+    public void setIdHuesped(int v){idHuesped=v;}
     public void setTipo(String v){tipo=v;} public void setValor(String v){valor=v;}
     public void setObservaciones(String v){observaciones=v;} public void setEstado(String v){estado=v;}
 }

@@ -24,6 +24,7 @@ public class SeguimientoCliente {
     public String getTipo(){return tipo;} public String getCanal(){return canal;}
     public String getDescripcion(){return descripcion;} public String getResultado(){return resultado;}
     public LocalDate getProximaFecha(){return proximaFecha;} public String getEstado(){return estado;}
+    public void setIdHuesped(int v){idHuesped=v;}
     public LocalDateTime getFechaRegistro(){return fechaRegistro;}
     public void setTipo(String v){tipo=v;} public void setCanal(String v){canal=v;}
     public void setDescripcion(String v){descripcion=v;} public void setResultado(String v){resultado=v;}

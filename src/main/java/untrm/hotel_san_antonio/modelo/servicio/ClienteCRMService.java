@@ -8,6 +8,8 @@ import untrm.hotel_san_antonio.modelo.ClienteMetricas;
 import untrm.hotel_san_antonio.modelo.PerfilCliente;
 import untrm.hotel_san_antonio.modelo.PreferenciaHuesped;
 import untrm.hotel_san_antonio.modelo.SeguimientoCliente;
+import untrm.hotel_san_antonio.modelo.EstadiaCRM;
+import untrm.hotel_san_antonio.modelo.ConsumoCRM;
 import untrm.hotel_san_antonio.modelo.conexion.ConexionBD;
 import untrm.hotel_san_antonio.modelo.dao.AuditoriaDAO;
 import untrm.hotel_san_antonio.modelo.dao.ClienteCRMDAO;
@@ -25,6 +27,8 @@ public class ClienteCRMService {
     public int contar(String texto)throws SQLException{Permisos.requerir("ADMINISTRADOR","RECEPCIONISTA");try(Connection c=ConexionBD.conectar()){return clientes.contar(c,texto);}}
     public ClienteMetricas metricas()throws SQLException{Permisos.requerir("ADMINISTRADOR","RECEPCIONISTA");try(Connection c=ConexionBD.conectar()){return clientes.metricas(c);}}
     public ClienteResumen porId(int id)throws SQLException{Permisos.requerir("ADMINISTRADOR","RECEPCIONISTA");try(Connection c=ConexionBD.conectar()){return clientes.porId(c,id);}}
+    public List<EstadiaCRM> estancias(int id)throws SQLException{Permisos.requerir("ADMINISTRADOR","RECEPCIONISTA");try(Connection c=ConexionBD.conectar()){return clientes.estancias(c,id);}}
+    public List<ConsumoCRM> consumos(int id)throws SQLException{Permisos.requerir("ADMINISTRADOR","RECEPCIONISTA");try(Connection c=ConexionBD.conectar()){return clientes.consumos(c,id);}}
     public PerfilCliente perfil(int id)throws SQLException{Permisos.requerir("ADMINISTRADOR","RECEPCIONISTA");try(Connection c=ConexionBD.conectar()){return clientes.perfil(c,id);}}
     public void guardarPerfil(PerfilCliente p)throws SQLException{Permisos.requerir("ADMINISTRADOR","RECEPCIONISTA");try(Connection c=ConexionBD.conectar()){clientes.guardarPerfil(c,p);auditar(c,"CRM_PERFIL","perfil",p.getIdHuesped(),"Perfil actualizado");}}
     public List<PreferenciaHuesped> preferencias(int id)throws SQLException{Permisos.requerir("ADMINISTRADOR","RECEPCIONISTA");try(Connection c=ConexionBD.conectar()){return preferencias.listar(c,id);}}
