@@ -3,6 +3,7 @@ package untrm.hotel_san_antonio.controlador;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.Label;
 import javafx.scene.layout.VBox;
 import untrm.hotel_san_antonio.modelo.CuentaHabitacion;
 import untrm.hotel_san_antonio.modelo.Habitacion;
@@ -30,6 +31,7 @@ public class HabitacionesController {
     private static final String RUTA_FXML = "/untrm/hotel_san_antonio/vista/habitaciones/";
 
     @FXML private ComboBox<String> cmbEstado, cmbTipo;
+    @FXML private Label lblResumen;
     @FXML private VBox contenedorPisos;
 
     private final CuentaService cuentaService = new CuentaService();
@@ -40,6 +42,7 @@ public class HabitacionesController {
     private final Consulta<List<Habitacion>> consulta = new Consulta<>();
     private String estadoSeleccionado = null; // null = todos los estados
     private String tipoSeleccionado = null;   // null = todos los tipos
+    private long tiempoRespuestaMs;
 
     @FXML
     public void initialize() {
@@ -55,6 +58,7 @@ public class HabitacionesController {
             estadoSeleccionado = opcion.toUpperCase(); // "Disponible" -> "DISPONIBLE"
         }
         construirTarjetas();
+        actualizarResumen();
     }
 
     @FXML
@@ -62,17 +66,30 @@ public class HabitacionesController {
         String opcion = cmbTipo.getValue();
         tipoSeleccionado = (opcion == null || opcion.equals("Todos")) ? null : opcion;
         construirTarjetas();
+        actualizarResumen();
     }
 
     private void cargarHabitaciones() {
+        long inicio = System.nanoTime();
         consulta.lanzar(contenedorPisos, () -> habitacionService.listar(),
                 lista -> {
+                    tiempoRespuestaMs = (System.nanoTime() - inicio) / 1_000_000;
                     habitaciones = lista;
                     construirTarjetas();
+                    actualizarResumen();
                 },
                 error -> Alertas.mostrarError("Error de conexión",
                         "No se pudieron cargar las habitaciones. Verifica que MySQL/XAMPP esté encendido.\n\n"
                         + error.getMessage()));
+    }
+
+    private void actualizarResumen() {
+        long visibles = habitaciones.stream().filter(h ->
+                (estadoSeleccionado == null || estadoSeleccionado.equals(h.getEstado()))
+                && (tipoSeleccionado == null || (h.getTipo() != null
+                && tipoSeleccionado.equals(h.getTipo().getNombre())))).count();
+        lblResumen.setText("Volumen exacto: " + habitaciones.size() + " habitaciones · visibles: "
+                + visibles + " · tiempo de respuesta: " + tiempoRespuestaMs + " ms");
     }
 
     private void construirTarjetas() {

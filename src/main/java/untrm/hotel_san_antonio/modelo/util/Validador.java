@@ -11,7 +11,7 @@ public class Validador {
     private static final Pattern DNI = Pattern.compile("^\\d{8}$");
     private static final Pattern RUC = Pattern.compile("^\\d{11}$");
     // acepta dominios con varios puntos (ej. correo@hotmail.com.pe)
-    private static final Pattern EMAIL = Pattern.compile("^[\\w.+-]+@[\\w-]+(\\.[\\w-]+)*\\.[a-zA-Z]{2,}$");
+    private static final Pattern EMAIL = Pattern.compile("^[\\w.+-]+@[\\w-]+(?:\\.[\\w-]+){1,10}$");
     // nombres y apellidos: solo letras (con tildes y ñ), espacios, punto, apostrofe y guion; hasta 80 (columna VARCHAR(80))
     private static final Pattern NOMBRE = Pattern.compile("^\\p{L}[\\p{L} .'-]{0,79}$");
     private static final Pattern PAIS = Pattern.compile("^\\p{L}[\\p{L} .'-]{0,59}$");

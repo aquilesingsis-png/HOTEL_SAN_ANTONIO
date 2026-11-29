@@ -20,6 +20,7 @@ import untrm.hotel_san_antonio.modelo.seguridad.SesionActual;
 public class RecuperacionService {
     /** Códigos incorrectos seguidos que anulan el código vigente de un usuario. */
     public static final int MAX_INTENTOS = 5;
+    private static final SecureRandom AZAR = new SecureRandom();
 
     private final UsuarioDAO usuarios = new UsuarioDAO();
     private final RecuperacionDAO tokens = new RecuperacionDAO();
@@ -28,7 +29,7 @@ public class RecuperacionService {
     public String emitirToken(String nombreUsuario) throws SQLException {
         Permisos.requerir("ADMINISTRADOR");
         byte[] azar = new byte[32];
-        new SecureRandom().nextBytes(azar);
+        AZAR.nextBytes(azar);
         String token = Base64.getUrlEncoder().withoutPadding().encodeToString(azar);
         try (Connection con = ConexionBD.conectar()) {
             con.setAutoCommit(false);

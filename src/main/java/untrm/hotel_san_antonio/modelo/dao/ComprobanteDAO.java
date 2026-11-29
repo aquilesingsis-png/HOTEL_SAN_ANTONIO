@@ -12,6 +12,13 @@ import java.sql.Types;
 
 public class ComprobanteDAO {
 
+    private static final String SELECT_COMPROBANTE = "SELECT c.*, CONCAT(u.nombre, ' ', u.apellido) AS emitido_por, "
+            + "CONCAT(ua.nombre, ' ', ua.apellido) AS anulado_por FROM comprobante c "
+            + "JOIN usuario u ON u.id_usuario = c.id_usuario "
+            + "LEFT JOIN usuario ua ON ua.id_usuario = c.id_usuario_anula WHERE ";
+    private static final String SELECT_POR_NUMERO = SELECT_COMPROBANTE + "c.numero = ?";
+    private static final String SELECT_POR_ID = SELECT_COMPROBANTE + "c.id_comprobante = ?";
+
     private static final java.util.Map<String, String> SERIE = java.util.Map.of(
             "BOLETA", "B001",
             "FACTURA", "F001",
@@ -79,29 +86,25 @@ public class ComprobanteDAO {
 
     /** Un comprobante por su numero (ej. "B001-000009"), o null si no existe. */
     public Comprobante buscarPorNumero(Connection con, String numero) throws SQLException {
-        return buscar(con, "c.numero = ?", numero, null);
+        try (PreparedStatement ps = con.prepareStatement(SELECT_POR_NUMERO)) {
+            ps.setString(1, numero);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? leer(rs) : null;
+            }
+        }
     }
 
     /** Un comprobante por su id, o null si no existe. */
     public Comprobante buscarPorId(Connection con, int idComprobante) throws SQLException {
-        return buscar(con, "c.id_comprobante = ?", null, idComprobante);
+        try (PreparedStatement ps = con.prepareStatement(SELECT_POR_ID)) {
+            ps.setInt(1, idComprobante);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? leer(rs) : null;
+            }
+        }
     }
 
-    private Comprobante buscar(Connection con, String condicion, String texto, Integer id) throws SQLException {
-        String sql = "SELECT c.*, CONCAT(u.nombre, ' ', u.apellido) AS emitido_por, "
-                + "CONCAT(ua.nombre, ' ', ua.apellido) AS anulado_por FROM comprobante c "
-                + "JOIN usuario u ON u.id_usuario = c.id_usuario "
-                + "LEFT JOIN usuario ua ON ua.id_usuario = c.id_usuario_anula WHERE " + condicion;
-        try (PreparedStatement ps = con.prepareStatement(sql)) {
-            if (texto != null) {
-                ps.setString(1, texto);
-            } else {
-                ps.setInt(1, id);
-            }
-            try (ResultSet rs = ps.executeQuery()) {
-                if (!rs.next()) {
-                    return null;
-                }
+    private Comprobante leer(ResultSet rs) throws SQLException {
                 Comprobante c = new Comprobante();
                 c.setIdComprobante(rs.getInt("id_comprobante"));
                 int idReserva = rs.getInt("id_reserva");
@@ -124,8 +127,6 @@ public class ComprobanteDAO {
                 c.setMotivoAnulacion(rs.getString("motivo_anulacion"));
                 c.setAnuladoPor(rs.getString("anulado_por"));
                 return c;
-            }
-        }
     }
 
     /** Reserva la fila del comprobante hasta terminar la transaccion (dos personas no lo anulan a la vez). */

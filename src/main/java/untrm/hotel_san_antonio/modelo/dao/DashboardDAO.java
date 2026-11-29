@@ -1,6 +1,7 @@
 package untrm.hotel_san_antonio.modelo.dao;
 
 import java.sql.Connection;
+import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
@@ -73,16 +74,18 @@ public class DashboardDAO {
 
     /** Lo mismo, de los últimos {@code dias} días contando hoy (1 = solo hoy). */
     public Map<Integer, Integer> movimientoPorHora(Connection con, int dias) throws SQLException {
-        String desde = "DATE_SUB(CURDATE(), INTERVAL " + (Math.max(1, dias) - 1) + " DAY)";
         String sql = "SELECT h, COUNT(*) FROM ("
                 + "SELECT HOUR(fecha_pago) AS h, DATE(fecha_pago) AS d FROM pago WHERE fecha_evento IS NULL "
                 + "UNION ALL "
                 + "SELECT HOUR(fecha_venta), DATE(fecha_venta) FROM venta_tienda WHERE fecha_evento IS NULL "
                 + "AND estado = 'ACTIVA'"
-                + ") t WHERE d >= " + desde + " GROUP BY h";
+                + ") t WHERE d >= DATE_SUB(CURDATE(), INTERVAL ? DAY) GROUP BY h";
         Map<Integer, Integer> porHora = new TreeMap<>();
-        try (Statement st = con.createStatement(); ResultSet rs = st.executeQuery(sql)) {
-            while (rs.next()) porHora.put(rs.getInt(1), rs.getInt(2));
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, Math.max(1, dias) - 1);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) porHora.put(rs.getInt(1), rs.getInt(2));
+            }
         }
         return porHora;
     }

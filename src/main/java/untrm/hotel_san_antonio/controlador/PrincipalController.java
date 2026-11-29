@@ -13,6 +13,7 @@ import javafx.scene.layout.VBox;
 import untrm.hotel_san_antonio.modelo.Usuario;
 import untrm.hotel_san_antonio.modelo.servicio.UsuarioService;
 import untrm.hotel_san_antonio.controlador.util.Alertas;
+import untrm.hotel_san_antonio.controlador.util.EstiloUtil;
 import untrm.hotel_san_antonio.controlador.util.Navegacion;
 import untrm.hotel_san_antonio.modelo.seguridad.SesionActual;
 
@@ -253,18 +254,7 @@ public class PrincipalController {
      * que se vea del mismo marron que el menu.
      */
     private void aplicarTransparenciaViewport() {
-        if (scrollMenu.getSkin() != null) {
-            teñirViewport();
-        } else {
-            scrollMenu.skinProperty().addListener(new javafx.beans.value.ChangeListener<javafx.scene.control.Skin<?>>() {
-                @Override
-                public void changed(javafx.beans.value.ObservableValue<? extends javafx.scene.control.Skin<?>> obs,
-                                     javafx.scene.control.Skin<?> antes, javafx.scene.control.Skin<?> ahora) {
-                    teñirViewport();
-                    scrollMenu.skinProperty().removeListener(this);
-                }
-            });
-        }
+        EstiloUtil.alArmarPiel(scrollMenu, this::teñirViewport);
     }
 
     private void teñirViewport() {

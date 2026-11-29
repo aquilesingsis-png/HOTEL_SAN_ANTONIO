@@ -141,18 +141,7 @@ public class ReservaDAO {
         }
         sql.append("ORDER BY r.fecha_checkin DESC, r.id_reserva DESC LIMIT ").append(LIMITE_LISTA);
 
-        List<Reserva> lista = new ArrayList<>();
-        try (PreparedStatement ps = con.prepareStatement(sql.toString())) {
-            for (int i = 0; i < parametros.size(); i++) {
-                ps.setObject(i + 1, parametros.get(i));
-            }
-            try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    lista.add(mapearFila(rs));
-                }
-            }
-        }
-        return lista;
+        return DaoSqlUtil.listar(con, sql.toString(), parametros, this::mapearFila);
     }
 
     /** Busca una reserva únicamente cuando el texto representa un código exacto. */

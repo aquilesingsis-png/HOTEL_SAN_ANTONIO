@@ -10,7 +10,6 @@ import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 public class AuditoriaDAO {
@@ -31,8 +30,16 @@ public class AuditoriaDAO {
     /** Cuando se registro por ultima vez alguna de esas acciones sobre esa entidad, o null si nunca. */
     public LocalDateTime ultimaFecha(Connection con, String entidad, int idEntidad, String... acciones)
             throws SQLException {
-        String marcas = String.join(",", Collections.nCopies(acciones.length, "?"));
-        String sql = "SELECT MAX(fecha) FROM auditoria WHERE entidad = ? AND id_entidad = ? AND accion IN (" + marcas + ")";
+        if (acciones == null || acciones.length == 0 || acciones.length > 4) {
+            throw new IllegalArgumentException("Debe indicar entre 1 y 4 acciones");
+        }
+        String sql;
+        switch (acciones.length) {
+            case 1 -> sql = "SELECT MAX(fecha) FROM auditoria WHERE entidad = ? AND id_entidad = ? AND accion IN (?)";
+            case 2 -> sql = "SELECT MAX(fecha) FROM auditoria WHERE entidad = ? AND id_entidad = ? AND accion IN (?, ?)";
+            case 3 -> sql = "SELECT MAX(fecha) FROM auditoria WHERE entidad = ? AND id_entidad = ? AND accion IN (?, ?, ?)";
+            default -> sql = "SELECT MAX(fecha) FROM auditoria WHERE entidad = ? AND id_entidad = ? AND accion IN (?, ?, ?, ?)";
+        }
         try (PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setString(1, entidad);
             ps.setInt(2, idEntidad);

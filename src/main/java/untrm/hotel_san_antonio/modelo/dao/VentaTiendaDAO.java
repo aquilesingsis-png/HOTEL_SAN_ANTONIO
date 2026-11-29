@@ -11,7 +11,6 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.sql.Types;
 import java.time.LocalDate;
-import java.util.LinkedHashMap;
 import java.util.Map;
 
 public class VentaTiendaDAO {
@@ -248,22 +247,9 @@ public class VentaTiendaDAO {
 
     /** Total vendido en tiendita por dia entre [desde, hasta], con 0 en los dias sin ventas. */
     public Map<LocalDate, BigDecimal> sumarPorDia(Connection con, LocalDate desde, LocalDate hasta) throws SQLException {
-        Map<LocalDate, BigDecimal> porDia = new LinkedHashMap<>();
-        for (LocalDate dia = desde; !dia.isAfter(hasta); dia = dia.plusDays(1)) {
-            porDia.put(dia, BigDecimal.ZERO);
-        }
         String sql = "SELECT COALESCE(fecha_evento, DATE(fecha_venta)) AS dia, SUM(total) AS total FROM venta_tienda "
                 + "WHERE COALESCE(fecha_evento, DATE(fecha_venta)) BETWEEN ? AND ? AND estado = 'ACTIVA' "
                 + "GROUP BY COALESCE(fecha_evento, DATE(fecha_venta))";
-        try (PreparedStatement ps = con.prepareStatement(sql)) {
-            ps.setDate(1, Date.valueOf(desde));
-            ps.setDate(2, Date.valueOf(hasta));
-            try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    porDia.put(rs.getDate("dia").toLocalDate(), rs.getBigDecimal("total"));
-                }
-            }
-        }
-        return porDia;
+        return DaoFechaUtil.sumarPorDia(con, desde, hasta, sql);
     }
 }

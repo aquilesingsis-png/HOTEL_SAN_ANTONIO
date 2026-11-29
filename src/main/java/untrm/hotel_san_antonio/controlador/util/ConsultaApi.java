@@ -1,6 +1,7 @@
 package untrm.hotel_san_antonio.controlador.util;
 
 import java.util.function.Consumer;
+import java.sql.SQLException;
 import javafx.concurrent.Task;
 import javafx.scene.Node;
 import untrm.hotel_san_antonio.modelo.Empresa;
@@ -8,6 +9,8 @@ import untrm.hotel_san_antonio.modelo.Huesped;
 import untrm.hotel_san_antonio.modelo.servicio.ReniecService;
 import untrm.hotel_san_antonio.modelo.servicio.ReservaService;
 import untrm.hotel_san_antonio.modelo.servicio.SunatRucService;
+import untrm.hotel_san_antonio.modelo.servicio.EmpresaService;
+import untrm.hotel_san_antonio.modelo.servicio.HuespedService;
 
 /**
  * Consulta de DNI (RENIEC) y RUC (SUNAT) en segundo plano, igual para todas las pantallas:
@@ -33,6 +36,44 @@ public final class ConsultaApi {
     public static void ruc(String ruc, Node boton, Consumer<Empresa> alEncontrar,
                            Runnable alNoEncontrar, Consumer<String> alFallar) {
         ejecutar(SunatRucService.consultarRuc(ruc), boton, alEncontrar, alNoEncontrar, alFallar);
+    }
+
+    /** Busca primero en la base; devuelve false cuando debe continuar con la consulta externa. */
+    public static boolean buscarDniLocal(HuespedService servicio, String dni,
+                                         Consumer<Huesped> alEncontrar) throws SQLException {
+        Huesped local = servicio.buscarPorDocumento("DNI", dni);
+        if (local == null) {
+            return false;
+        }
+        alEncontrar.accept(local);
+        return true;
+    }
+
+    /** Busca una empresa localmente; devuelve false cuando debe continuar con SUNAT. */
+    public static boolean buscarRucLocal(EmpresaService servicio, String ruc,
+                                         Consumer<Empresa> alEncontrar) throws SQLException {
+        Empresa local = servicio.buscarPorRuc(ruc);
+        if (local == null) {
+            return false;
+        }
+        alEncontrar.accept(local);
+        return true;
+    }
+
+    /** Fallback de DNI con los avisos visuales comunes de las pantallas. */
+    public static void dniConAvisos(String dni, Node boton, Consumer<Huesped> alEncontrar,
+                                    String mensajeNoEncontrado) {
+        dni(dni, boton, alEncontrar,
+                () -> Alertas.mostrarInfo("Cliente no encontrado", mensajeNoEncontrado),
+                motivo -> Alertas.mostrarInfo("RENIEC", "No se pudo consultar RENIEC (" + motivo + ")."));
+    }
+
+    /** Fallback de RUC con los avisos visuales comunes de las pantallas. */
+    public static void rucConAvisos(String ruc, Node boton, Consumer<Empresa> alEncontrar,
+                                    String mensajeNoEncontrado) {
+        ruc(ruc, boton, alEncontrar,
+                () -> Alertas.mostrarInfo("Empresa no encontrada", mensajeNoEncontrado),
+                motivo -> Alertas.mostrarInfo("SUNAT", "No se pudo consultar la SUNAT (" + motivo + ")."));
     }
 
     private static <T> void ejecutar(Task<T> tarea, Node boton, Consumer<T> alEncontrar,

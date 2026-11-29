@@ -1,5 +1,6 @@
 package untrm.hotel_san_antonio.modelo.dao;
 
+import java.math.BigDecimal;
 import untrm.hotel_san_antonio.modelo.Habitacion;
 import untrm.hotel_san_antonio.modelo.TipoHabitacion;
 import untrm.hotel_san_antonio.modelo.conexion.ConexionBD;
@@ -35,6 +36,59 @@ public class HabitacionDAO {
                 "UPDATE tipo_habitacion SET nivel_categoria = ? WHERE id_tipo = ?")) {
             ps.setInt(1, nivel); ps.setInt(2, idTipo);
             if (ps.executeUpdate() != 1) throw new SQLException("No se pudo guardar el nivel de categoría.");
+        }
+    }
+
+    /** Crea un tipo de habitación y devuelve su identificador. */
+    public int insertarTipo(Connection con, String nombre, int capacidad, BigDecimal precioBase) throws SQLException {
+        try (PreparedStatement ps = con.prepareStatement(
+                "INSERT INTO tipo_habitacion(nombre, capacidad, precio_base) VALUES (?, ?, ?)",
+                java.sql.Statement.RETURN_GENERATED_KEYS)) {
+            ps.setString(1, nombre);
+            ps.setInt(2, capacidad);
+            ps.setBigDecimal(3, precioBase);
+            if (ps.executeUpdate() != 1) {
+                throw new SQLException("No se pudo registrar el tipo de habitación.");
+            }
+            try (ResultSet rs = ps.getGeneratedKeys()) {
+                if (!rs.next()) {
+                    throw new SQLException("No se obtuvo el identificador del tipo de habitación.");
+                }
+                return rs.getInt(1);
+            }
+        }
+    }
+
+    /** Actualiza los datos de un tipo de habitación. */
+    public boolean actualizarTipo(Connection con, int idTipo, String nombre, int capacidad,
+                                  BigDecimal precioBase) throws SQLException {
+        try (PreparedStatement ps = con.prepareStatement(
+                "UPDATE tipo_habitacion SET nombre = ?, capacidad = ?, precio_base = ? WHERE id_tipo = ?")) {
+            ps.setString(1, nombre);
+            ps.setInt(2, capacidad);
+            ps.setBigDecimal(3, precioBase);
+            ps.setInt(4, idTipo);
+            return ps.executeUpdate() == 1;
+        }
+    }
+
+    public int contarHabitacionesPorTipo(Connection con, int idTipo) throws SQLException {
+        try (PreparedStatement ps = con.prepareStatement(
+                "SELECT COUNT(*) FROM habitacion WHERE id_tipo = ?")) {
+            ps.setInt(1, idTipo);
+            try (ResultSet rs = ps.executeQuery()) {
+                rs.next();
+                return rs.getInt(1);
+            }
+        }
+    }
+
+    /** Da de baja un tipo solo cuando ya no tiene habitaciones vinculadas. */
+    public boolean eliminarTipo(Connection con, int idTipo) throws SQLException {
+        try (PreparedStatement ps = con.prepareStatement(
+                "DELETE FROM tipo_habitacion WHERE id_tipo = ?")) {
+            ps.setInt(1, idTipo);
+            return ps.executeUpdate() == 1;
         }
     }
 
@@ -141,29 +195,20 @@ public class HabitacionDAO {
         }
         sql.append("ORDER BY h.piso, h.numero");
 
-        List<Habitacion> lista = new ArrayList<>();
-        try (PreparedStatement ps = con.prepareStatement(sql.toString())) {
-            for (int i = 0; i < parametros.size(); i++) {
-                ps.setObject(i + 1, parametros.get(i));
-            }
-            try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    Habitacion h = new Habitacion(
-                            rs.getInt("id_habitacion"),
-                            rs.getString("numero"),
-                            rs.getInt("id_tipo"),
-                            rs.getInt("piso"),
-                            rs.getString("estado"));
-                    h.setTipo(new TipoHabitacion(
-                            rs.getInt("id_tipo"),
-                            rs.getString("tipo_nombre"),
-                            rs.getInt("capacidad"),
-                            rs.getBigDecimal("precio_base")));
-                    lista.add(h);
-                }
-            }
-        }
-        return lista;
+        return DaoSqlUtil.listar(con, sql.toString(), parametros, rs -> {
+            Habitacion h = new Habitacion(
+                    rs.getInt("id_habitacion"),
+                    rs.getString("numero"),
+                    rs.getInt("id_tipo"),
+                    rs.getInt("piso"),
+                    rs.getString("estado"));
+            h.setTipo(new TipoHabitacion(
+                    rs.getInt("id_tipo"),
+                    rs.getString("tipo_nombre"),
+                    rs.getInt("capacidad"),
+                    rs.getBigDecimal("precio_base")));
+            return h;
+        });
     }
 
     /** Busca una habitacion por su numero (ej. "207"), o null si no existe. */

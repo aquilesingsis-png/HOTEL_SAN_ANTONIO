@@ -57,3 +57,7 @@ class PermisosTest {
         assertThrows(SecurityException.class, () -> Permisos.requerir("ADMINISTRADOR", "RECEPCIONISTA"));
     }
 }
+
+
+
+

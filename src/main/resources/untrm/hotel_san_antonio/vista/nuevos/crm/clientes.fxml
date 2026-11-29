@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="untrm.hotel_san_antonio.controlador.ClientesController" spacing="12" style="-fx-background-color:#FBF8F3;">
+ <padding><Insets top="22" right="26" bottom="22" left="26"/></padding>
+ <Label text="Gestión de clientes CRM" style="-fx-font-size:24px;-fx-font-weight:bold;-fx-text-fill:#3B210F;"/>
+ <Label text="Historial, segmentación, preferencias y fidelización de huéspedes." style="-fx-text-fill:#6D6258;"/>
+ <HBox spacing="8"><TextField fx:id="txtBuscar" promptText="Buscar por nombre, documento, teléfono o correo" HBox.hgrow="ALWAYS" onAction="#buscar"/><Button text="Buscar" onAction="#buscar"/><Button text="Ver perfil" onAction="#abrirPerfil"/></HBox>
+ <TableView fx:id="tabla" VBox.vgrow="ALWAYS"/>
+ <HBox alignment="CENTER_LEFT" spacing="12"><Label fx:id="lblResumen"/><Region HBox.hgrow="ALWAYS"/><Button fx:id="btnAnterior" text="Anterior" onAction="#anterior"/><Button fx:id="btnSiguiente" text="Siguiente" onAction="#siguiente"/></HBox>
+ <Label fx:id="lblError" style="-fx-text-fill:#B64832;" wrapText="true"/>
+</VBox>

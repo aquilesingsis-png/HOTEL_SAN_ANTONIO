@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="untrm.hotel_san_antonio.controlador.PerfilClienteController" spacing="14" style="-fx-background-color:#FBF8F3;">
+ <padding><Insets top="26" right="30" bottom="26" left="30"/></padding>
+ <Label text="Perfil de cliente" style="-fx-font-size:24px;-fx-font-weight:bold;-fx-text-fill:#3B210F;"/>
+ <GridPane hgap="18" vgap="12"><Label text="Cliente:"/><Label fx:id="lblCliente" GridPane.columnIndex="1"/><Label text="Estado:" GridPane.rowIndex="1"/><Label fx:id="lblEstado" GridPane.columnIndex="1" GridPane.rowIndex="1"/><Label text="Canal de contacto:" GridPane.rowIndex="2"/><Label fx:id="lblCanal" GridPane.columnIndex="1" GridPane.rowIndex="2"/><Label text="Consentimiento comercial:" GridPane.rowIndex="3"/><Label fx:id="lblConsentimiento" GridPane.columnIndex="1" GridPane.rowIndex="3"/><Label text="Puntos disponibles:" GridPane.rowIndex="4"/><Label fx:id="lblPuntos" GridPane.columnIndex="1" GridPane.rowIndex="4"/></GridPane>
+ <Region VBox.vgrow="ALWAYS"/><Label fx:id="lblError" style="-fx-text-fill:#B64832;" wrapText="true"/>
+ <HBox alignment="CENTER_RIGHT" spacing="10"><Button text="Actualizar" onAction="#actualizar"/><Button text="Cerrar" onAction="#cerrar"/></HBox>
+</VBox>

@@ -1,5 +1,6 @@
 package untrm.hotel_san_antonio.modelo.util;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 
@@ -18,4 +19,33 @@ import java.util.Set;
 public record TablaExportable(String titulo, String hoja, List<String> descripcion, List<String> encabezados,
                               List<List<String>> filas, Set<Integer> numericas, double[] pesos,
                               List<String[]> resumen) {
+
+    @Override
+    public boolean equals(Object otro) {
+        if (this == otro) return true;
+        if (!(otro instanceof TablaExportable t)) return false;
+        return titulo.equals(t.titulo) && hoja.equals(t.hoja) && descripcion.equals(t.descripcion)
+                && encabezados.equals(t.encabezados) && filas.equals(t.filas) && numericas.equals(t.numericas)
+                && Arrays.equals(pesos, t.pesos) && resumen.equals(t.resumen);
+    }
+
+    @Override
+    public int hashCode() {
+        int resultado = titulo.hashCode();
+        resultado = 31 * resultado + hoja.hashCode();
+        resultado = 31 * resultado + descripcion.hashCode();
+        resultado = 31 * resultado + encabezados.hashCode();
+        resultado = 31 * resultado + filas.hashCode();
+        resultado = 31 * resultado + numericas.hashCode();
+        resultado = 31 * resultado + Arrays.hashCode(pesos);
+        resultado = 31 * resultado + resumen.hashCode();
+        return resultado;
+    }
+
+    @Override
+    public String toString() {
+        return "TablaExportable[titulo=" + titulo + ", hoja=" + hoja + ", descripcion=" + descripcion
+                + ", encabezados=" + encabezados + ", filas=" + filas + ", numericas=" + numericas
+                + ", pesos=" + Arrays.toString(pesos) + ", resumen=" + resumen + "]";
+    }
 }

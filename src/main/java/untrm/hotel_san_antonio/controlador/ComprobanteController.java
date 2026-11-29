@@ -301,9 +301,8 @@ public class ComprobanteController {
             return;
         }
         try {
-            Huesped local = huespedService.buscarPorDocumento("DNI", dni);
-            if (local != null) {
-                txtCliente.setText((local.getNombres() + " " + local.getApellidos()).trim());
+            if (ConsultaApi.buscarDniLocal(huespedService, dni, local ->
+                    txtCliente.setText((local.getNombres() + " " + local.getApellidos()).trim()))) {
                 // si el nombre cambio en RENIEC, se corrige en la base y aqui
                 ConsultaApi.actualizarIdentidadLocal(dni, h -> {
                     if (dni.equals(txtDocumento.getText().trim())) {
@@ -317,10 +316,9 @@ public class ComprobanteController {
             return;
         }
 
-        ConsultaApi.dni(dni, btnBuscarCliente,
+        ConsultaApi.dniConAvisos(dni, btnBuscarCliente,
                 h -> txtCliente.setText((h.getNombres() + " " + h.getApellidos()).trim()),
-                () -> Alertas.mostrarInfo("Cliente no encontrado", "No se encontraron datos para ese DNI en RENIEC."),
-                motivo -> Alertas.mostrarInfo("RENIEC", "No se pudo consultar RENIEC (" + motivo + ")."));
+                "No se encontraron datos para ese DNI en RENIEC.");
     }
 
     private void buscarEmpresa(String ruc) {
@@ -328,26 +326,23 @@ public class ComprobanteController {
             Alertas.mostrarInfo("RUC inválido", "Ingresa un RUC válido de 11 dígitos.");
             return;
         }
-        Empresa local;
         try {
-            local = empresaService.buscarPorRuc(ruc);
+            if (ConsultaApi.buscarRucLocal(empresaService, ruc, local -> {
+                txtCliente.setText(local.getRazonSocial());
+                txtDireccion.setText(local.getDireccion() == null ? "" : local.getDireccion());
+            })) {
+                return;
+            }
         } catch (SQLException e) {
             Alertas.mostrarError("Error de base de datos", "No se pudo buscar la empresa.\n\n" + e.getMessage());
             return;
         }
-        if (local != null) {
-            txtCliente.setText(local.getRazonSocial());
-            txtDireccion.setText(local.getDireccion() == null ? "" : local.getDireccion());
-            return;
-        }
-
-        ConsultaApi.ruc(ruc, btnBuscarCliente,
+        ConsultaApi.rucConAvisos(ruc, btnBuscarCliente,
                 emp -> {
                     txtCliente.setText(emp.getRazonSocial());
                     txtDireccion.setText(emp.getDireccion() == null ? "" : emp.getDireccion());
                 },
-                () -> Alertas.mostrarInfo("Empresa no encontrada", "No se encontraron datos para ese RUC en la SUNAT."),
-                motivo -> Alertas.mostrarInfo("SUNAT", "No se pudo consultar la SUNAT (" + motivo + ")."));
+                "No se encontraron datos para ese RUC en la SUNAT.");
     }
 
     // =========================================================

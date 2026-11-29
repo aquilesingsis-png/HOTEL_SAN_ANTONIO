@@ -25,6 +25,7 @@
     </padding>
 
     <HBox alignment="CENTER_LEFT" spacing="12">
+        <Label fx:id="lblResumen" text="Volumen exacto y tiempo de respuesta: cargando..." style="-fx-font-size: 12px; -fx-text-fill: #777777;"/>
         <Region HBox.hgrow="ALWAYS"/>
         <HBox spacing="10" alignment="CENTER_RIGHT">
             <Label text="Filtrar por:" style="-fx-font-size: 12px; -fx-text-fill: #777777;"/>

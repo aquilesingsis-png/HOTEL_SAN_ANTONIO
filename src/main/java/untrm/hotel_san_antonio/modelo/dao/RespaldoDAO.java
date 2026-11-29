@@ -50,23 +50,34 @@ public class RespaldoDAO {
     }
 
     /** El CREATE TABLE de la tabla; nombreCitado ya viene entre comillas invertidas. */
+    @SuppressWarnings("java:S2077")
     public String definicionTabla(Connection con, String nombreCitado) throws SQLException {
-        try (Statement st = con.createStatement(); ResultSet rs = st.executeQuery("SHOW CREATE TABLE " + nombreCitado)) {
+        String tabla = validarNombreCitado(nombreCitado);
+        try (Statement st = con.createStatement(); ResultSet rs = st.executeQuery("SHOW CREATE TABLE " + tabla)) {
             rs.next();
             return rs.getString(2);
         }
     }
 
     /** Lee las filas de la tabla una por una (sin cargarlas todas en memoria) y entrega cada una a quien las escribe. */
+    @SuppressWarnings("java:S2077")
     public void recorrerFilas(Connection con, String nombreCitado, Fila fila) throws SQLException, IOException {
+        String tabla = validarNombreCitado(nombreCitado);
         try (Statement st = con.createStatement(ResultSet.TYPE_FORWARD_ONLY, ResultSet.CONCUR_READ_ONLY)) {
             st.setFetchSize(Integer.MIN_VALUE); // el servidor envía fila por fila
-            try (ResultSet rs = st.executeQuery("SELECT * FROM " + nombreCitado)) {
+            try (ResultSet rs = st.executeQuery("SELECT * FROM " + tabla)) {
                 ResultSetMetaData meta = rs.getMetaData();
                 while (rs.next()) {
                     fila.procesar(rs, meta);
                 }
             }
         }
+    }
+
+    private String validarNombreCitado(String nombreCitado) throws SQLException {
+        if (nombreCitado == null || !nombreCitado.matches("`[A-Za-z0-9_]+`")) {
+            throw new SQLException("Nombre de tabla no válido.");
+        }
+        return nombreCitado;
     }
 }

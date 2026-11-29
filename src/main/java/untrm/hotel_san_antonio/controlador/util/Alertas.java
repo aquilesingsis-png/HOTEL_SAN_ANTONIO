@@ -6,6 +6,7 @@ import javafx.scene.control.ButtonType;
 import javafx.scene.control.DialogPane;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextInputDialog;
+import java.sql.SQLException;
 
 import java.util.Optional;
 
@@ -63,6 +64,16 @@ public class Alertas {
         ponerTexto(alerta, mensaje);
         estilizar(alerta.getDialogPane(), "#1C9748");
         alerta.showAndWait();
+    }
+
+    /** Presenta errores de validación propios de formularios sin repetir el mismo catch en cada controlador. */
+    public static void mostrarErrorFormulario(Label destino, RuntimeException error) {
+        destino.setText(error.getMessage());
+    }
+
+    /** Presenta errores SQL de formularios con el mismo formato en todas las ventanas. */
+    public static void mostrarErrorBaseDatos(String operacion, SQLException error) {
+        mostrarError("Error de base de datos", "No se pudo " + operacion + ".\n\n" + error.getMessage());
     }
 
     public static boolean confirmar(String titulo, String mensaje) {

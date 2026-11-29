@@ -97,13 +97,14 @@ public class CajaDAO {
         List<Object> valores = new ArrayList<>();
         StringBuilder sql = new StringBuilder("SELECT * FROM (").append(TODOS).append(") t WHERE 1 = 1 ")
                 .append(filtros(desde, hasta, tipo, metodo, origen, texto, valores))
-                .append("ORDER BY t.fecha DESC LIMIT ").append(LIMITE + 1);   // uno de más, para saber si hay más
+                .append("ORDER BY t.fecha DESC LIMIT ?");   // uno de más, para saber si hay más
 
         List<MovimientoLibro> lista = new ArrayList<>();
         try (Connection con = ConexionBD.conectar(); PreparedStatement ps = con.prepareStatement(sql.toString())) {
             for (int i = 0; i < valores.size(); i++) {
                 ps.setObject(i + 1, valores.get(i));
             }
+            ps.setInt(valores.size() + 1, LIMITE + 1);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     lista.add(new MovimientoLibro(rs.getTimestamp("fecha").toLocalDateTime(), rs.getString("tipo"),
@@ -117,6 +118,7 @@ public class CajaDAO {
     }
 
     /** Los totales de todo lo que cumple los filtros, sin el corte de la lista. */
+    @SuppressWarnings("java:S2077")
     public TotalesCaja totales(LocalDate desde, LocalDate hasta, String tipo, String metodo,
                                String origen, String texto) throws SQLException {
         List<Object> valores = new ArrayList<>();

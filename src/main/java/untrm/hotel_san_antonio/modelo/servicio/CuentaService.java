@@ -3,6 +3,7 @@ package untrm.hotel_san_antonio.modelo.servicio;
 import untrm.hotel_san_antonio.modelo.dao.AuditoriaDAO;
 import untrm.hotel_san_antonio.modelo.dao.CuentaDAO;
 import untrm.hotel_san_antonio.modelo.dao.HabitacionDAO;
+import untrm.hotel_san_antonio.modelo.dao.FidelizacionDAO;
 import untrm.hotel_san_antonio.modelo.dao.PagoDAO;
 import untrm.hotel_san_antonio.modelo.dao.ReservaDAO;
 import untrm.hotel_san_antonio.modelo.CuentaHabitacion;
@@ -31,6 +32,7 @@ public class CuentaService {
     private final ReservaDAO reservaDAO = new ReservaDAO();
     private final HabitacionDAO habitacionDAO = new HabitacionDAO();
     private final AuditoriaDAO auditoriaDAO = new AuditoriaDAO();
+    private final FidelizacionDAO fidelizacionDAO = new FidelizacionDAO();
 
     /** @return la cuenta, o null si la habitacion no tiene una estadia activa */
     public CuentaHabitacion obtener(int idHabitacion) throws SQLException {
@@ -154,9 +156,21 @@ public class CuentaService {
                 }
                 reservaDAO.finalizar(con, cuenta.getIdReserva());
                 habitacionDAO.cambiarEstado(con, idHabitacion, "LIMPIEZA");
+                int puntos = 0;
+                try {
+                    puntos = fidelizacionDAO.acreditarCheckout(con, cuenta.getIdHuesped(), cuenta.getIdReserva(),
+                            cuenta.getTotalCuenta(), SesionActual.getUsuario().getIdUsuario());
+                } catch (SQLException errorCRM) {
+                    // El CRM es incremental: una base instalada antes de la migración no debe
+                    // perder la operación principal de checkout.
+                    if (errorCRM.getMessage() == null || !errorCRM.getMessage().toLowerCase().contains("crm_")) {
+                        throw errorCRM;
+                    }
+                    untrm.hotel_san_antonio.modelo.util.Registro.fallo("CuentaService.checkout.crm", errorCRM);
+                }
                 auditoriaDAO.registrar(con, SesionActual.getUsuario().getIdUsuario(), "CHECKOUT", "reserva",
                         cuenta.getIdReserva(), "hab. " + numeroHabitacion(con, idHabitacion) + " · "
-                        + cuenta.getHuesped());
+                        + cuenta.getHuesped() + (puntos > 0 ? " · " + puntos + " puntos CRM" : ""));
                 con.commit();
             } catch (SQLException | RuntimeException e) {
                 con.rollback();

@@ -55,7 +55,7 @@ public class UsuariosController {
     @FXML private Label lblCantidad;
 
     private final UsuarioService servicio = new UsuarioService();
-    private List<Usuario> todos = List.of();
+    private List<Usuario> usuarios = List.of();
     private final Consulta<List<Usuario>> consulta = new Consulta<>();
     private boolean cargando;
 
@@ -107,11 +107,11 @@ public class UsuariosController {
     private void cargar() {
         consulta.lanzar(tabla, () -> servicio.listarUsuarios(),
                 lista -> {
-                    todos = lista;
+                    usuarios = lista;
                     filtrar();
                 },
                 error -> {
-                    todos = List.of();
+                    usuarios = List.of();
                     Alertas.mostrarError("Usuarios", "No se pudo cargar la lista.\n\n" + error.getMessage());
                     filtrar();
                 });
@@ -187,7 +187,7 @@ public class UsuariosController {
         if (cargando) return;
         String texto = txtBuscar.getText() == null ? "" : txtBuscar.getText().trim().toLowerCase(Locale.ROOT);
         List<Usuario> resultado = new ArrayList<>();
-        for (Usuario u : todos) {
+        for (Usuario u : usuarios) {
             if (!texto.isEmpty() && !(u.getUsuario().toLowerCase(Locale.ROOT).contains(texto)
                     || u.getNombreCompleto().toLowerCase(Locale.ROOT).contains(texto))) continue;
             String rol = cmbRol.getValue();
@@ -208,7 +208,7 @@ public class UsuariosController {
         int activos = 0;
         int administradores = 0;
         int inactivos = 0;
-        for (Usuario u : todos) {
+        for (Usuario u : usuarios) {
             if (u.isActivo()) {
                 activos++;
                 if ("ADMINISTRADOR".equals(u.getRol())) administradores++;

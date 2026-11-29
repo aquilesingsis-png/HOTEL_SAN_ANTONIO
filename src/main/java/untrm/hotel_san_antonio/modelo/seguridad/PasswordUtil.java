@@ -5,6 +5,7 @@ import at.favre.lib.crypto.bcrypt.BCrypt;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.Base64;
+import java.util.regex.Pattern;
 import javax.crypto.SecretKeyFactory;
 import javax.crypto.spec.PBEKeySpec;
 
@@ -18,6 +19,7 @@ public final class PasswordUtil {
     private static final int COSTO = 12;
     /** bcrypt solo lee los primeros 72 bytes de la contraseña. */
     private static final int MAXIMO_BYTES = 72;
+    private static final Pattern BCRYPT = Pattern.compile("\\A\\$2[abxy]\\$\\d{2}\\$[./A-Za-z0-9]{53}\\z");
 
     private PasswordUtil() {}
 
@@ -27,7 +29,7 @@ public final class PasswordUtil {
 
     /** true si el hash guardado ya es bcrypt. */
     public static boolean esBcrypt(String guardado) {
-        return guardado != null && guardado.matches("\\$2[abxy]\\$\\d\\d\\$.{53}");
+        return guardado != null && BCRYPT.matcher(guardado).matches();
     }
 
     /** true si es un SHA-256 simple de 64 caracteres hexadecimales (el de la primera versión). */
@@ -43,10 +45,18 @@ public final class PasswordUtil {
     public static void validarNueva(String contrasena) {
         if (contrasena == null || contrasena.length() < 12
                 || contrasena.getBytes(StandardCharsets.UTF_8).length > MAXIMO_BYTES
-                || !contrasena.matches(".*[A-Za-z].*") || !contrasena.matches(".*[0-9].*")) {
+                || !contieneLetra(contrasena) || !contieneDigito(contrasena)) {
             throw new IllegalArgumentException(
                     "Use una contraseña de 12 a 72 caracteres con letras y números.");
         }
+    }
+
+    private static boolean contieneLetra(String texto) {
+        return texto.chars().anyMatch(Character::isLetter);
+    }
+
+    private static boolean contieneDigito(String texto) {
+        return texto.chars().anyMatch(Character::isDigit);
     }
 
     public static boolean coincide(String contrasena, String guardado) {

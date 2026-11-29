@@ -13,6 +13,7 @@ import untrm.hotel_san_antonio.modelo.servicio.AlmacenService;
 import untrm.hotel_san_antonio.modelo.CategoriaResumen;
 import untrm.hotel_san_antonio.modelo.ItemInventario;
 import untrm.hotel_san_antonio.controlador.util.Alertas;
+import untrm.hotel_san_antonio.controlador.util.FormularioUtil;
 
 /** Ventana para crear o editar un producto del almacén (solo el Administrador). */
 public class ProductoFormController {
@@ -106,18 +107,14 @@ public class ProductoFormController {
                 return;
             }
         }
-        try {
-            almacenService.guardarProducto(editando == null ? null : editando.id(), txtBarras.getText(), txtNombre.getText(),
-                    txtMarca.getText(), categoria.id(), precio, stock, "Activo".equals(cmbEstado.getValue()));
-            if (alGuardar != null) {
-                alGuardar.run();
-            }
-            cerrar();
-        } catch (IllegalArgumentException | IllegalStateException | SecurityException error) {
-            lblMensaje.setText(error.getMessage());
-        } catch (SQLException error) {
-            Alertas.mostrarError("Error de base de datos", "No se pudo guardar el producto.\n\n" + error.getMessage());
-        }
+        final BigDecimal precioFinal = precio;
+        final int stockFinal = stock;
+        final Integer idProducto = editando == null ? null : editando.id();
+        final int idCategoria = categoria.id();
+        FormularioUtil.ejecutarGuardado(() -> almacenService.guardarProducto(
+                idProducto, txtBarras.getText(), txtNombre.getText(),
+                txtMarca.getText(), idCategoria, precioFinal, stockFinal, "Activo".equals(cmbEstado.getValue())),
+                lblMensaje, alGuardar, this::cerrar, "guardar el producto");
     }
 
     @FXML

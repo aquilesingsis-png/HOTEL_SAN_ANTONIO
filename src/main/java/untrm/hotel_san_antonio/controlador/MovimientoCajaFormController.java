@@ -12,6 +12,7 @@ import javafx.scene.control.TextField;
 import javafx.stage.Stage;
 import untrm.hotel_san_antonio.modelo.servicio.CajaService;
 import untrm.hotel_san_antonio.controlador.util.Alertas;
+import untrm.hotel_san_antonio.controlador.util.FormularioUtil;
 
 /** Ventana para registrar a mano un ingreso o un egreso de caja (solo el Administrador). */
 public class MovimientoCajaFormController {
@@ -51,20 +52,12 @@ public class MovimientoCajaFormController {
             lblMensaje.setText("Ingrese un monto válido.");
             return;
         }
-        try {
+        FormularioUtil.ejecutarGuardado(() -> {
             cajaService.guardarMovimientoCaja(cmbTipo.getValue().toUpperCase(Locale.ROOT), txtConcepto.getText(),
                     cmbMetodo.getValue().toUpperCase(Locale.ROOT), monto, txtReferencia.getText().trim(),
                     txtObservacion.getText(), txtTurno.getText());
             Alertas.mostrarInfo("Movimiento registrado", "El movimiento se guardó en la caja.");
-            if (alGuardar != null) {
-                alGuardar.run();
-            }
-            cerrar();
-        } catch (IllegalArgumentException | IllegalStateException | SecurityException error) {
-            lblMensaje.setText(error.getMessage());
-        } catch (SQLException error) {
-            Alertas.mostrarError("Error de base de datos", "No se pudo guardar el movimiento.\n\n" + error.getMessage());
-        }
+        }, lblMensaje, alGuardar, this::cerrar, "guardar el movimiento");
     }
 
     @FXML
