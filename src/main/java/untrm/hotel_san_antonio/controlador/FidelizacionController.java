@@ -10,20 +10,28 @@ import javafx.scene.layout.VBox;
 import javafx.scene.control.Button;
 import untrm.hotel_san_antonio.modelo.NivelFidelizacion;
 import untrm.hotel_san_antonio.modelo.ReglaFidelizacion;
+import untrm.hotel_san_antonio.modelo.Beneficio;
 import untrm.hotel_san_antonio.modelo.servicio.FidelizacionService;
+import untrm.hotel_san_antonio.modelo.servicio.BeneficioService;
 
 public class FidelizacionController {
     @FXML private TableView<NivelFidelizacion> tablaNiveles;
     @FXML private TableView<ReglaFidelizacion> tablaReglas;
     @FXML private FlowPane tarjetasNiveles;
     @FXML private Label lblEstado;
+    @FXML private Label lblMiembros, lblPuntos, lblAsignados, lblUtilizados;
+    @FXML private TableView<Beneficio> tablaBeneficios;
     private final FidelizacionService servicio = new FidelizacionService();
+    private final BeneficioService beneficios = new BeneficioService();
 
     @FXML public void initialize() { configurar(); cargar(); }
     private void configurar() {
         col(tablaReglas, "Regla", ReglaFidelizacion::getNombre, 180);
         col(tablaReglas, "Puntos por importe", r -> String.valueOf(r.getImportePorPunto()), 120);
         col(tablaReglas, "Estado", ReglaFidelizacion::getEstado, 110);
+        col(tablaBeneficios, "Beneficio", Beneficio::getNombre, 220);
+        col(tablaBeneficios, "Tipo", Beneficio::getTipoBeneficio, 120);
+        col(tablaBeneficios, "Puntos", b -> String.valueOf(b.getPuntosRequeridos()), 100);
     }
     private <T,V> void col(TableView<T> tabla, String titulo, java.util.function.Function<T,V> valor, double ancho) {
         TableColumn<T,String> c = new TableColumn<>(titulo); c.setPrefWidth(ancho);
@@ -31,7 +39,7 @@ public class FidelizacionController {
         tabla.getColumns().add(c);
     }
     private void cargar() {
-        try { var niveles = servicio.niveles(); construirTarjetas(niveles); tablaReglas.setItems(FXCollections.observableArrayList(servicio.reglas())); lblEstado.setText("Configuración cargada"); }
+        try { var niveles = servicio.niveles(); construirTarjetas(niveles); tablaReglas.setItems(FXCollections.observableArrayList(servicio.reglas())); tablaBeneficios.setItems(FXCollections.observableArrayList(beneficios.disponibles())); int[] m=servicio.estadisticas(); lblMiembros.setText(String.valueOf(m[0])); lblPuntos.setText(String.valueOf(m[1])); lblAsignados.setText(String.valueOf(m[2])); lblUtilizados.setText(String.valueOf(m[3])); lblEstado.setText("Configuración cargada"); }
         catch (Exception e) { lblEstado.setText(e.getMessage()); }
     }
     private void construirTarjetas(java.util.List<NivelFidelizacion> niveles) {

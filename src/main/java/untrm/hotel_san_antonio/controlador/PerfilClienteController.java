@@ -5,11 +5,13 @@ import javafx.fxml.FXML;
 import javafx.scene.control.Label;
 import untrm.hotel_san_antonio.controlador.util.Alertas;
 import untrm.hotel_san_antonio.modelo.PerfilCliente;
+import untrm.hotel_san_antonio.modelo.ClienteResumen;
 import untrm.hotel_san_antonio.modelo.servicio.ClienteCRMService;
 import untrm.hotel_san_antonio.modelo.servicio.FidelizacionService;
 
 public class PerfilClienteController {
     @FXML private Label lblCliente, lblEstado, lblCanal, lblConsentimiento, lblPuntos, lblError;
+    @FXML private Label lblNombre, lblDocumento, lblTelefono, lblEmail, lblEstadias, lblNoches, lblGasto, lblNivel, lblSegmento;
     private final ClienteCRMService clientes = new ClienteCRMService();
     private final FidelizacionService fidelizacion = new FidelizacionService();
     private int idHuesped;
@@ -22,7 +24,9 @@ public class PerfilClienteController {
         try {
             var resumen = clientes.perfil(idHuesped);
             PerfilCliente perfil = resumen;
-            lblCliente.setText("Cliente #" + idHuesped);
+            ClienteResumen cliente = clientes.porId(idHuesped);
+            lblCliente.setText(cliente == null ? "Cliente #" + idHuesped : cliente.nombreCompleto());
+            if (cliente != null) { lblNombre.setText(cliente.nombreCompleto()); lblDocumento.setText(cliente.documento()); lblTelefono.setText(cliente.telefono()); lblEmail.setText(cliente.email()); lblEstadias.setText(String.valueOf(cliente.estadias())); lblNoches.setText(String.valueOf(cliente.noches())); lblGasto.setText("S/ " + cliente.gasto()); lblNivel.setText(cliente.nivel()); lblSegmento.setText(cliente.segmento()); }
             lblEstado.setText(perfil == null ? "SIN PERFIL" : perfil.getEstadoParticipacion());
             lblCanal.setText(perfil == null || perfil.getCanalContacto() == null ? "No definido" : perfil.getCanalContacto());
             lblConsentimiento.setText(perfil != null && perfil.isConsentimientoComercial() ? "Sí" : "No");

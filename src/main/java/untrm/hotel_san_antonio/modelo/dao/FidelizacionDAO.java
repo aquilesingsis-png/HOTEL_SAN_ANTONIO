@@ -11,6 +11,12 @@ import untrm.hotel_san_antonio.modelo.NivelFidelizacion;
 import untrm.hotel_san_antonio.modelo.ReglaFidelizacion;
 
 public class FidelizacionDAO {
+    public int[] estadisticas(Connection c) throws SQLException {
+        String q="SELECT (SELECT COUNT(DISTINCT id_huesped) FROM crm_movimiento_puntos),"
+                +"(SELECT COALESCE(SUM(CASE WHEN puntos>0 THEN puntos ELSE 0 END),0) FROM crm_movimiento_puntos),"
+                +"(SELECT COUNT(*) FROM crm_beneficio_cliente),(SELECT COUNT(*) FROM crm_beneficio_cliente WHERE estado='UTILIZADO')";
+        try(PreparedStatement p=c.prepareStatement(q);ResultSet s=p.executeQuery()){s.next();return new int[]{s.getInt(1),s.getInt(2),s.getInt(3),s.getInt(4)};}
+    }
     /** Carga valores iniciales solo si la base aún no tiene configuración del programa. */
     public void asegurarConfiguracion(Connection c, int usuario) throws SQLException {
         String regla = "INSERT INTO crm_regla_fidelizacion(nombre,descripcion,importe_por_punto,fecha_inicio,estado,id_usuario) "

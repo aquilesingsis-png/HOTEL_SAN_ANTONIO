@@ -16,6 +16,7 @@ public class FidelizacionService {
     private final FidelizacionDAO dao=new FidelizacionDAO(); private final AuditoriaDAO auditoria=new AuditoriaDAO();
     public List<NivelFidelizacion> niveles()throws SQLException{Permisos.requerir("ADMINISTRADOR","RECEPCIONISTA");try(Connection c=ConexionBD.conectar()){dao.asegurarConfiguracion(c,SesionActual.getUsuario().getIdUsuario());return dao.niveles(c);}}
     public List<ReglaFidelizacion> reglas()throws SQLException{Permisos.requerir("ADMINISTRADOR");try(Connection c=ConexionBD.conectar()){dao.asegurarConfiguracion(c,SesionActual.getUsuario().getIdUsuario());return dao.reglas(c);}}
+    public int[] estadisticas()throws SQLException{Permisos.requerir("ADMINISTRADOR","RECEPCIONISTA");try(Connection c=ConexionBD.conectar()){dao.asegurarConfiguracion(c,SesionActual.getUsuario().getIdUsuario());return dao.estadisticas(c);}}
     public int saldo(int id)throws SQLException{Permisos.requerir("ADMINISTRADOR","RECEPCIONISTA");try(Connection c=ConexionBD.conectar()){return dao.saldo(c,id);}}
     public List<MovimientoPuntos> movimientos(int id)throws SQLException{Permisos.requerir("ADMINISTRADOR","RECEPCIONISTA");try(Connection c=ConexionBD.conectar()){return dao.movimientos(c,id);}}
     /** Operación idempotente: la referencia única impide acreditar dos veces una reserva. */

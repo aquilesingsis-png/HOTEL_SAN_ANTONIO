@@ -4,6 +4,7 @@ import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.List;
 import untrm.hotel_san_antonio.modelo.ClienteResumen;
+import untrm.hotel_san_antonio.modelo.ClienteMetricas;
 import untrm.hotel_san_antonio.modelo.PerfilCliente;
 import untrm.hotel_san_antonio.modelo.PreferenciaHuesped;
 import untrm.hotel_san_antonio.modelo.SeguimientoCliente;
@@ -22,6 +23,8 @@ public class ClienteCRMService {
     private final AuditoriaDAO auditoria = new AuditoriaDAO();
     public List<ClienteResumen> listar(String texto,int pagina,int tamanio)throws SQLException{Permisos.requerir("ADMINISTRADOR","RECEPCIONISTA");if(pagina<1||tamanio<1||tamanio>100)throw new IllegalArgumentException("Paginación inválida.");try(Connection c=ConexionBD.conectar()){return clientes.listar(c,texto,tamanio,(pagina-1)*tamanio);}}
     public int contar(String texto)throws SQLException{Permisos.requerir("ADMINISTRADOR","RECEPCIONISTA");try(Connection c=ConexionBD.conectar()){return clientes.contar(c,texto);}}
+    public ClienteMetricas metricas()throws SQLException{Permisos.requerir("ADMINISTRADOR","RECEPCIONISTA");try(Connection c=ConexionBD.conectar()){return clientes.metricas(c);}}
+    public ClienteResumen porId(int id)throws SQLException{Permisos.requerir("ADMINISTRADOR","RECEPCIONISTA");try(Connection c=ConexionBD.conectar()){return clientes.porId(c,id);}}
     public PerfilCliente perfil(int id)throws SQLException{Permisos.requerir("ADMINISTRADOR","RECEPCIONISTA");try(Connection c=ConexionBD.conectar()){return clientes.perfil(c,id);}}
     public void guardarPerfil(PerfilCliente p)throws SQLException{Permisos.requerir("ADMINISTRADOR","RECEPCIONISTA");try(Connection c=ConexionBD.conectar()){clientes.guardarPerfil(c,p);auditar(c,"CRM_PERFIL","perfil",p.getIdHuesped(),"Perfil actualizado");}}
     public List<PreferenciaHuesped> preferencias(int id)throws SQLException{Permisos.requerir("ADMINISTRADOR","RECEPCIONISTA");try(Connection c=ConexionBD.conectar()){return preferencias.listar(c,id);}}

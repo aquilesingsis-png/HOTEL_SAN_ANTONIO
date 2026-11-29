@@ -8,6 +8,7 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 import untrm.hotel_san_antonio.modelo.ClienteResumen;
+import untrm.hotel_san_antonio.modelo.ClienteMetricas;
 import untrm.hotel_san_antonio.modelo.PerfilCliente;
 
 /** Consultas agregadas del CRM; cada bloque de historiales se agrega antes de unirlo. */
@@ -51,6 +52,23 @@ public class ClienteCRMDAO {
             ps.setString(1, texto); ps.setString(2, texto); ps.setString(3, q);
             try (ResultSet rs = ps.executeQuery()) { rs.next(); return rs.getInt(1); }
         }
+    }
+
+    public ClienteMetricas metricas(Connection con) throws SQLException {
+        String sql = "SELECT COUNT(*), SUM(est=0), SUM(est BETWEEN 3 AND 9), SUM(est>=10), "
+                + "SUM(est>0 AND ultima IS NOT NULL AND ultima < DATE_SUB(CURRENT_DATE,INTERVAL 1 YEAR)) "
+                + "FROM (SELECT h.id_huesped, COALESCE(r.estadias,0) est, r.ultima_visita ultima FROM huesped h "
+                + "LEFT JOIN (SELECT id_huesped,COUNT(*) estadias,MAX(fecha_checkout) ultima_visita FROM reserva "
+                + "WHERE estado='FINALIZADA' GROUP BY id_huesped) r ON r.id_huesped=h.id_huesped) x";
+        try (PreparedStatement ps=con.prepareStatement(sql); ResultSet rs=ps.executeQuery()) { rs.next();
+            return new ClienteMetricas(rs.getInt(1),rs.getInt(2),rs.getInt(3),rs.getInt(4),rs.getInt(5)); }
+    }
+
+    public ClienteResumen porId(Connection con, int id) throws SQLException {
+        try (PreparedStatement ps=con.prepareStatement(BASE + " WHERE h.id_huesped=?")) { ps.setInt(1,id); try(ResultSet rs=ps.executeQuery()) {
+            if (!rs.next()) return null; int estadias=rs.getInt("estadias");
+            return new ClienteResumen(rs.getInt("id_huesped"),rs.getString("documento"),rs.getString("nombre"),rs.getString("telefono"),rs.getString("email"),estadias,rs.getInt("noches"),rs.getBigDecimal("gasto"),rs.getDate("ultima_visita")==null?null:rs.getDate("ultima_visita").toLocalDate(),segmento(estadias),rs.getString("nivel")==null?"Sin nivel":rs.getString("nivel"),rs.getInt("puntos"));
+        }}
     }
 
     public PerfilCliente perfil(Connection con, int idHuesped) throws SQLException {
