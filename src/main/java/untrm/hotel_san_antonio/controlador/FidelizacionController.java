@@ -12,6 +12,9 @@ import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.TextField;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.Dialog;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.DialogPane;
 import javafx.scene.chart.BarChart;
 import javafx.scene.chart.XYChart;
 import javafx.scene.layout.HBox;
@@ -121,4 +124,16 @@ public class FidelizacionController {
         }
     }
     @FXML private void actualizar() { cargar(); }
+    @FXML private void nuevoBeneficio() {
+        Dialog<ButtonType> d = new Dialog<>(); d.setTitle("Nuevo beneficio");
+        DialogPane p = d.getDialogPane(); VBox box = new VBox(10); box.setPrefWidth(430);
+        TextField nombre = new TextField(); nombre.setPromptText("Nombre del beneficio");
+        TextField descripcion = new TextField(); descripcion.setPromptText("Descripción");
+        ComboBox<String> tipo = new ComboBox<>(FXCollections.observableArrayList("ALOJAMIENTO","DESCUENTO","CORTESIA","SERVICIO","ESTADIA")); tipo.getSelectionModel().selectFirst();
+        ComboBox<String> nivel = new ComboBox<>(FXCollections.observableArrayList("Bronce","Plata","Oro","Platino")); nivel.getSelectionModel().selectFirst();
+        TextField puntos = new TextField("0");
+        box.getChildren().addAll(new Label("Nombre del beneficio"),nombre,new Label("Descripción"),descripcion,new Label("Tipo"),tipo,new Label("Nivel requerido"),nivel,new Label("Puntos requeridos"),puntos);
+        p.setContent(box); p.getButtonTypes().addAll(ButtonType.CANCEL,ButtonType.OK); d.setResultConverter(b -> b);
+        d.showAndWait().ifPresent(b -> { if (b == ButtonType.OK) try { servicio.crearBeneficio(nombre.getText(),descripcion.getText(),tipo.getValue(),nivel.getValue(),Integer.parseInt(puntos.getText().trim())); cargar(); } catch (Exception e) { lblEstado.setText(e.getMessage()); } });
+    }
 }

@@ -10,6 +10,9 @@ import java.sql.SQLException;
 import java.sql.Statement;
 
 public class HuespedDAO {
+    public Huesped buscarPorId(int id)throws SQLException{try(Connection c=ConexionBD.conectar()){return buscarPorId(c,id);}}
+    public Huesped buscarPorId(Connection c,int id)throws SQLException{String q="SELECT * FROM huesped WHERE id_huesped=?";try(PreparedStatement p=c.prepareStatement(q)){p.setInt(1,id);try(ResultSet r=p.executeQuery()){if(r.next()){Huesped h=new Huesped(r.getString("tipo_documento"),r.getString("num_documento"),r.getString("nombres"),r.getString("apellidos"),r.getString("pais_procedencia"),r.getString("telefono"),r.getString("email"));h.setIdHuesped(r.getInt("id_huesped"));return h;}}}return null;}
+    public void actualizarPerfil(Connection c,int id,String nombres,String apellidos,String telefono,String email)throws SQLException{String q="UPDATE huesped SET nombres=?,apellidos=?,telefono=?,email=? WHERE id_huesped=?";try(PreparedStatement p=c.prepareStatement(q)){p.setString(1,nombres);p.setString(2,apellidos);p.setString(3,telefono);p.setString(4,email);p.setInt(5,id);p.executeUpdate();}}
 
     public Huesped buscarPorDocumento(String tipoDocumento, String numDocumento) throws SQLException {
         try (Connection con = ConexionBD.conectar()) {
