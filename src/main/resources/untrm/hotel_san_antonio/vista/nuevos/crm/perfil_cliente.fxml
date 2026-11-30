@@ -185,7 +185,7 @@
                                     <Label text="Detalle de los consumos registrados del cliente." styleClass="crm-subtitle"/>
                                 </VBox>
                                 <Region HBox.hgrow="ALWAYS"/>
-                                <Button text="⇩ Exportar" styleClass="crm-secondary"/>
+                                <Button text="⇩ Exportar" styleClass="crm-secondary" onAction="#exportarConsumos"/>
                             </HBox>
                             <HBox spacing="8">
                                 <VBox styleClass="crm-kpi" HBox.hgrow="ALWAYS">

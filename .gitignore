@@ -2,6 +2,13 @@
 .idea/
 target/
 
+# Configuracion local: contiene credenciales y tokens de cada instalacion.
+config.properties
+instaladores/
+
+# Configuración externa de cada usuario (se encuentra en %LOCALAPPDATA%).
+credenciales.dat
+
 # Archivos que genera la aplicacion y que llevan datos de huespedes o claves cifradas: no se suben
 registros/
 *.log

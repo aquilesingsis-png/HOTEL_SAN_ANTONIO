@@ -1,8 +1,11 @@
 package untrm.hotel_san_antonio.modelo.util;
 
-import java.io.FileInputStream;
 import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Properties;
+import untrm.hotel_san_antonio.modelo.conexion.ConexionBD;
 
 /**
  * Carga los tokens de las APIs desde config.properties (en la raiz del
@@ -17,13 +20,13 @@ public class ApiConfig {
 
     private static void cargarSiHaceFalta() {
         if (cargado) return;
-        try (FileInputStream in = new FileInputStream("config.properties")) {
+        Path externa = ConexionBD.rutaConfiguracionExterna();
+        Path origen = Files.isRegularFile(externa) ? externa : Path.of("config.properties");
+        try (InputStream in = Files.newInputStream(origen)) {
             props.load(in);
         } catch (IOException e) {
             throw new RuntimeException(
-                "No se encontro config.properties en la raiz del proyecto. "
-                + "Copia config.properties.example como config.properties y "
-                + "pide los tokens reales al equipo.", e);
+                "No se pudo cargar la configuración externa de la aplicación.", e);
         }
         cargado = true;
     }

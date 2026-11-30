@@ -13,6 +13,7 @@ import untrm.hotel_san_antonio.controlador.util.Navegacion;
 import untrm.hotel_san_antonio.modelo.util.Registro;
 import untrm.hotel_san_antonio.modelo.seguridad.SesionActual;
 import untrm.hotel_san_antonio.controlador.util.EstiloGlobal;
+import untrm.hotel_san_antonio.controlador.util.Alertas;
 
 /**
  * Clase principal - arranca JavaFX y carga el Login.
@@ -28,6 +29,13 @@ public class App extends Application {
     @Override
     public void start(Stage stage) throws Exception {
         Navegacion.setStagePrincipal(stage);
+
+        if (!ConexionBD.configuracionExternaValida()) {
+            Alertas.mostrarError("Configuración requerida",
+                    "El sistema requiere configuración inicial. Comuníquese con el responsable técnico.");
+            stage.close();
+            return;
+        }
 
         Parent raiz = FXMLLoader.load(getClass().getResource("/untrm/hotel_san_antonio/vista/login/login.fxml"));
 
