@@ -33,10 +33,7 @@ public class SunatRucService {
                 if (!Validador.esRucValido(ruc)) {
                     throw new IllegalArgumentException("RUC inválido.");
                 }
-                String token = ApiConfig.getSunatRucToken();
-                if (token == null || token.isBlank() || token.startsWith("PEGAR_")) {
-                    throw new IllegalStateException("Configure sunat.ruc.token para consultar ApiPeru.");
-                }
+                String token = ApiConfig.exigir("sunat.ruc.token", "SUNAT RUC");
                 JsonObject cuerpo = new JsonObject();
                 cuerpo.addProperty("ruc", ruc);
 
@@ -50,6 +47,12 @@ public class SunatRucService {
                 HttpResponse<String> response = CLIENTE.send(request, HttpResponse.BodyHandlers.ofString());
                 if (response.statusCode() == 404) {
                     return null;
+                }
+                if (response.statusCode() == 401 || response.statusCode() == 403) {
+                    throw new IllegalStateException("El token de SUNAT RUC es inválido o venció.");
+                }
+                if (response.statusCode() == 429) {
+                    throw new IllegalStateException("SUNAT alcanzó el límite de consultas. Intente más tarde.");
                 }
                 if (response.statusCode() != 200) {
                     throw new IllegalStateException("El servicio de la SUNAT no está disponible.");

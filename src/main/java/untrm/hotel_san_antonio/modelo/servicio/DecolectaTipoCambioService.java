@@ -40,17 +40,24 @@ public class DecolectaTipoCambioService {
         return new Task<>() {
             @Override
             protected TipoCambio call() throws Exception {
+                String token = ApiConfig.exigir("decolecta.token", "Decolecta");
                 HttpRequest request = HttpRequest.newBuilder(URI.create(ENDPOINT))
                         .header("Accept", "application/json")
-                        .header("Authorization", "Bearer " + ApiConfig.getDecolectaToken())
+                        .header("Authorization", "Bearer " + token)
                         .timeout(Duration.ofSeconds(8))
                         .GET()
                         .build();
 
                 HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).build();
                 HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+                if (response.statusCode() == 401 || response.statusCode() == 403) {
+                    throw new IllegalStateException("El token de Decolecta es inválido o venció.");
+                }
+                if (response.statusCode() == 429) {
+                    throw new IllegalStateException("Decolecta alcanzó el límite de consultas. Intente más tarde.");
+                }
                 if (response.statusCode() != 200) {
-                    throw new java.io.IOException("La API de tipo de cambio respondió " + response.statusCode());
+                    throw new java.io.IOException("La API de tipo de cambio no está disponible.");
                 }
 
                 JsonObject json = JsonParser.parseString(response.body()).getAsJsonObject();

@@ -31,10 +31,7 @@ public class ReniecService {
                 if (!Validador.esDniValido(dni)) {
                     throw new IllegalArgumentException("DNI inválido.");
                 }
-                String token = ApiConfig.getReniecToken();
-                if (token == null || token.isBlank() || token.startsWith("PEGAR_")) {
-                    throw new IllegalStateException("Configure reniec.token para consultar ApiPeru.");
-                }
+                String token = ApiConfig.exigir("reniec.token", "RENIEC");
                 String cuerpo = "{\"dni\":\"" + dni + "\"}";
 
                 HttpRequest request = HttpRequest.newBuilder(URI.create(ENDPOINT))
@@ -46,6 +43,12 @@ public class ReniecService {
 
                 HttpResponse<String> response = CLIENTE.send(request, HttpResponse.BodyHandlers.ofString());
                 if (response.statusCode() == 404) return null;
+                if (response.statusCode() == 401 || response.statusCode() == 403) {
+                    throw new IllegalStateException("El token de RENIEC es inválido o venció.");
+                }
+                if (response.statusCode() == 429) {
+                    throw new IllegalStateException("RENIEC alcanzó el límite de consultas. Intente más tarde.");
+                }
                 if (response.statusCode() != 200) {
                     throw new IllegalStateException("El proveedor de identidad no está disponible.");
                 }

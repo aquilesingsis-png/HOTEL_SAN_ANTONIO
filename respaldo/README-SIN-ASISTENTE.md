@@ -11,3 +11,11 @@ Para reconfigurar se requiere una cuenta autorizada, PowerShell elevado y el mar
 El parámetro `-Reconfigurar` por sí solo no autoriza el cambio. El responsable de TI debe crear y proteger previamente ese marcador mediante la política de administración de Windows. La aplicación no crea el marcador automáticamente.
 
 La contraseña se envía por entrada estándar del proceso Java y no se pasa como argumento, variable persistente ni archivo temporal. DPAPI vincula el secreto a la cuenta de Windows.
+
+Para configurar los tokens de las APIs sin modificar MariaDB:
+
+```powershell
+.\ConfigurarConexion.ps1 -ConfigurarApi
+```
+
+El script solicita RENIEC, SUNAT RUC y Decolecta mediante entrada oculta. Si SUNAT se deja vacío, reutiliza el token de RENIEC. Los tokens se almacenan cifrados con Windows DPAPI en `%LOCALAPPDATA%\HotelSanAntonio\credenciales-api.dat` y no se escriben en `config.properties`, argumentos ni logs.

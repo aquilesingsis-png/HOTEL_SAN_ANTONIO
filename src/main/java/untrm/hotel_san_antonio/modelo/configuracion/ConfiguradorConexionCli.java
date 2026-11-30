@@ -10,8 +10,13 @@ public final class ConfiguradorConexionCli {
     private ConfiguradorConexionCli() { }
 
     public static void main(String[] args) {
-        boolean reconfigurar = args.length == 1 && "--reconfigurar".equalsIgnoreCase(args[0]);
+        boolean reconfigurar = contiene(args, "--reconfigurar");
+        boolean configurarApi = contiene(args, "--configurar-api");
         try {
+            if (configurarApi) {
+                configurarApi();
+                return;
+            }
             if (GestorConfiguracion.existeConfiguracionPersistente() && !reconfigurar) {
                 System.err.println("La aplicación ya tiene una configuración persistente.");
                 System.exit(2);
@@ -41,5 +46,28 @@ public final class ConfiguradorConexionCli {
             System.err.println("No se pudo configurar la conexión: " + error.getMessage());
             System.exit(1);
         }
+    }
+
+    private static void configurarApi() throws Exception {
+        try (BufferedReader entrada = new BufferedReader(
+                new InputStreamReader(System.in, StandardCharsets.UTF_8))) {
+            String reniec = entrada.readLine();
+            String sunat = entrada.readLine();
+            String decolecta = entrada.readLine();
+            if (sunat == null || sunat.isBlank()) sunat = reniec;
+            GestorConfiguracion.guardarTokensApi(reniec, sunat, decolecta);
+            if (!GestorConfiguracion.existenCredencialesApi()) {
+                throw new IllegalStateException("No se pudo comprobar el almacén de tokens.");
+            }
+            System.out.println("Tokens API guardados correctamente.");
+        }
+    }
+
+    private static boolean contiene(String[] args, String esperado) {
+        if (args == null) return false;
+        for (String argumento : args) {
+            if (esperado.equalsIgnoreCase(argumento)) return true;
+        }
+        return false;
     }
 }

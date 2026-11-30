@@ -13,6 +13,7 @@ import java.util.Properties;
 public final class GestorConfiguracion {
     private static final String CARPETA = "HotelSanAntonio";
     private static final String ARCHIVO_CREDENCIALES = "credenciales.dat";
+    private static final String ARCHIVO_CREDENCIALES_API = "credenciales-api.dat";
 
     private GestorConfiguracion() { }
 
@@ -31,6 +32,10 @@ public final class GestorConfiguracion {
 
     public static Path rutaCredenciales() {
         return rutaCarpeta().resolve(ARCHIVO_CREDENCIALES);
+    }
+
+    public static Path rutaCredencialesApi() {
+        return rutaCarpeta().resolve(ARCHIVO_CREDENCIALES_API);
     }
 
     /** Marcador creado por un responsable autorizado para permitir una reconfiguración. */
@@ -96,6 +101,60 @@ public final class GestorConfiguracion {
         } finally {
             java.util.Arrays.fill(protegido, (byte) 0);
             java.util.Arrays.fill(plain, (byte) 0);
+        }
+    }
+
+    /** Guarda los tokens API como un bloque protegido con Windows DPAPI. */
+    public static void guardarTokensApi(String reniec, String sunat, String decolecta) throws IOException {
+        validarSecreto(reniec, "RENIEC");
+        validarSecreto(sunat, "SUNAT");
+        validarSecreto(decolecta, "Decolecta");
+        Properties tokens = new Properties();
+        tokens.setProperty("reniec.token", reniec);
+        tokens.setProperty("sunat.ruc.token", sunat);
+        tokens.setProperty("decolecta.token", decolecta);
+        java.io.ByteArrayOutputStream salida = new java.io.ByteArrayOutputStream();
+        tokens.store(salida, "Credenciales API protegidas");
+        byte[] plain = salida.toByteArray();
+        byte[] protegido;
+        try {
+            protegido = Crypt32Util.cryptProtectData(plain);
+        } finally {
+            java.util.Arrays.fill(plain, (byte) 0);
+        }
+        Files.createDirectories(rutaCarpeta());
+        Path temporal = Files.createTempFile(rutaCarpeta(), "credenciales-api-", ".tmp");
+        try {
+            Files.writeString(temporal, Base64.getEncoder().encodeToString(protegido), StandardCharsets.US_ASCII);
+            reemplazar(temporal, rutaCredencialesApi());
+        } finally {
+            java.util.Arrays.fill(protegido, (byte) 0);
+            Files.deleteIfExists(temporal);
+        }
+    }
+
+    public static String leerTokenApi(String propiedad) throws IOException {
+        if (!Files.isRegularFile(rutaCredencialesApi())) return null;
+        byte[] protegido = Base64.getDecoder().decode(
+                Files.readString(rutaCredencialesApi(), StandardCharsets.US_ASCII).trim());
+        byte[] plain = Crypt32Util.cryptUnprotectData(protegido);
+        try (var entrada = new java.io.ByteArrayInputStream(plain)) {
+            Properties tokens = new Properties();
+            tokens.load(entrada);
+            return tokens.getProperty(propiedad);
+        } finally {
+            java.util.Arrays.fill(protegido, (byte) 0);
+            java.util.Arrays.fill(plain, (byte) 0);
+        }
+    }
+
+    public static boolean existenCredencialesApi() {
+        return Files.isRegularFile(rutaCredencialesApi());
+    }
+
+    private static void validarSecreto(String valor, String nombre) {
+        if (valor == null || valor.isBlank() || valor.startsWith("PEGAR_")) {
+            throw new IllegalArgumentException("El token de " + nombre + " es obligatorio.");
         }
     }
 
