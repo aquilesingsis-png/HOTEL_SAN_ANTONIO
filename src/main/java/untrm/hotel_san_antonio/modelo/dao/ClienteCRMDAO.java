@@ -26,14 +26,20 @@ public class ClienteCRMDAO {
             + "LEFT JOIN (SELECT id_huesped, SUM(puntos) puntos FROM crm_movimiento_puntos GROUP BY id_huesped) p ON p.id_huesped=h.id_huesped "
             + "LEFT JOIN crm_nivel n ON n.estado='ACTIVO' AND n.id_nivel=(SELECT n2.id_nivel FROM crm_nivel n2 WHERE n2.estado='ACTIVO' "
             + "AND n2.estadias_minimas <= COALESCE(r.estadias,0) AND n2.puntos_minimos <= COALESCE(p.puntos,0) ORDER BY n2.orden_nivel DESC LIMIT 1) ";
+    private static final String LISTADO = BASE
+            + " WHERE (? IS NULL OR ? = '' OR CONCAT(h.nombres,' ',h.apellidos,' ',h.num_documento,' ',"
+            + "COALESCE(h.telefono,''),' ',COALESCE(h.email,'')) LIKE ?) ORDER BY nombre LIMIT ? OFFSET ?";
 
     public List<ClienteResumen> listar(Connection con, String texto, int limite, int desplazamiento) throws SQLException {
-        String filtro = filtro(texto);
         List<ClienteResumen> lista = new ArrayList<>();
-        try (PreparedStatement ps = con.prepareStatement(BASE + filtro + " ORDER BY nombre LIMIT ? OFFSET ?")) {
-            int i = 1;
-            if (texto != null && !texto.isBlank()) { String q = "%" + texto.trim() + "%"; ps.setString(i++, q); ps.setString(i++, q); }
-            ps.setInt(i++, limite); ps.setInt(i, desplazamiento);
+        try (PreparedStatement ps = con.prepareStatement(LISTADO)) {
+            String criterio = texto == null ? null : texto.trim();
+            String q = criterio == null || criterio.isEmpty() ? "" : "%" + criterio + "%";
+            ps.setString(1, criterio);
+            ps.setString(2, criterio);
+            ps.setString(3, q);
+            ps.setInt(4, limite);
+            ps.setInt(5, desplazamiento);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     int estadias = rs.getInt("estadias");
@@ -90,8 +96,5 @@ public class ClienteCRMDAO {
             ps.setBoolean(4,p.isConsentimientoComercial()); if(p.getFechaConsentimiento()==null)ps.setNull(5,java.sql.Types.TIMESTAMP);else ps.setTimestamp(5,java.sql.Timestamp.valueOf(p.getFechaConsentimiento()));ps.executeUpdate();}
     }
 
-    private static String filtro(String texto) {
-        return texto == null || texto.isBlank() ? "" : " WHERE CONCAT(h.nombres,' ',h.apellidos,' ',h.num_documento,' ',COALESCE(h.telefono,''),' ',COALESCE(h.email,'')) LIKE ? ";
-    }
     public static String segmento(int estadias) { return estadias == 0 ? "Nuevo" : estadias >= 10 ? "VIP" : estadias >= 3 ? "Frecuente" : "Activo"; }
 }

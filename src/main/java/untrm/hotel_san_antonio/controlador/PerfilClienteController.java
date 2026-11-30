@@ -13,6 +13,7 @@ import javafx.scene.control.TabPane;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.DialogPane;
+import javafx.scene.control.ChoiceDialog;
 import javafx.scene.layout.GridPane;
 import javafx.collections.FXCollections;
 import java.time.LocalDate;
@@ -30,6 +31,10 @@ import untrm.hotel_san_antonio.modelo.servicio.ClienteCRMService;
 import untrm.hotel_san_antonio.modelo.servicio.FidelizacionService;
 import untrm.hotel_san_antonio.modelo.servicio.HuespedService;
 import untrm.hotel_san_antonio.modelo.servicio.BeneficioService;
+import untrm.hotel_san_antonio.controlador.util.ExportarArchivo;
+import untrm.hotel_san_antonio.modelo.util.PdfTabla;
+import untrm.hotel_san_antonio.modelo.util.TablaExportable;
+import untrm.hotel_san_antonio.modelo.util.XlsxTabla;
 
 public class PerfilClienteController {
     @FXML private VBox root;
@@ -236,6 +241,41 @@ public class PerfilClienteController {
     @FXML private void gestionarBeneficio() {
         try { Navegacion.abrirModal("/untrm/hotel_san_antonio/vista/nuevos/crm/beneficio_form.fxml", "Gestionar beneficio", (BeneficioFormController c) -> c.iniciar(idHuesped)); }
         catch (Exception e) { lblError.setText(e.getMessage()); }
+    }
+    @FXML private void exportarConsumos() {
+        if (tablaConsumos == null || tablaConsumos.getItems().isEmpty()) {
+            Alertas.mostrarInfo("Exportar consumos", "No hay consumos para exportar.");
+            return;
+        }
+        ChoiceDialog<String> dialogo = new ChoiceDialog<>("Excel (.xlsx)", "Excel (.xlsx)", "PDF (.pdf)");
+        dialogo.setTitle("Exportar consumos");
+        dialogo.setHeaderText("Selecciona el formato de exportación");
+        dialogo.setContentText("Formato:");
+        dialogo.showAndWait().ifPresent(formato -> {
+            boolean pdf = formato.startsWith("PDF");
+            String extension = pdf ? "pdf" : "xlsx";
+            String descripcion = pdf ? "Documento PDF" : "Libro de Excel";
+            ExportarArchivo.guardar(tablaConsumos.getScene().getWindow(),
+                    "consumos_" + idHuesped + "_" + LocalDate.now(), extension, descripcion,
+                    () -> pdf ? PdfTabla.generar(armarTablaConsumos()) : XlsxTabla.generar(armarTablaConsumos()));
+        });
+    }
+
+    private TablaExportable armarTablaConsumos() {
+        var filas = new java.util.ArrayList<java.util.List<String>>();
+        java.math.BigDecimal total = java.math.BigDecimal.ZERO;
+        for (ConsumoCRM consumo : tablaConsumos.getItems()) {
+            java.math.BigDecimal importe = consumo.importe() == null ? java.math.BigDecimal.ZERO : consumo.importe();
+            total = total.add(importe);
+            filas.add(java.util.List.of(consumo.fecha().toString(), consumo.categoria(), consumo.concepto(),
+                    "S/ " + importe.toPlainString(), consumo.estado()));
+        }
+        return new TablaExportable("Consumos y transacciones", "Consumos",
+                java.util.List.of("Cliente: " + lblCliente.getText(), "Emitido: " + LocalDate.now()),
+                java.util.List.of("Fecha", "Categoría", "Concepto", "Importe", "Estado"), filas,
+                java.util.Set.of(3), new double[] {1.1, 1.5, 3.5, 1.3, 1.3},
+                java.util.List.of(new String[] {"Total consumido", "S/ " + total.toPlainString()},
+                        new String[] {"Registros", String.valueOf(filas.size())}));
     }
     @FXML private void nuevaReserva() { try { Navegacion.abrirVentana("/untrm/hotel_san_antonio/vista/Reserva/Nueva_reserva.fxml", "Nueva reserva"); } catch (Exception e) { lblError.setText(e.getMessage()); } }
     @FXML private void cerrar() { ((javafx.stage.Stage) lblCliente.getScene().getWindow()).close(); }

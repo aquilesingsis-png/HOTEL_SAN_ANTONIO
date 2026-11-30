@@ -3,14 +3,15 @@ package untrm.hotel_san_antonio.modelo.conexion;
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
 import untrm.hotel_san_antonio.modelo.seguridad.SesionActual;
+import untrm.hotel_san_antonio.modelo.configuracion.GestorConfiguracion;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
-import java.io.File;
-import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Properties;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -27,11 +28,29 @@ public class ConexionBD {
     private static HikariDataSource grupo;
     private static String claveDelGrupo;
 
+    /** Ruta persistente de configuracion para la aplicacion instalada. */
+    public static Path rutaConfiguracionExterna() {
+        return GestorConfiguracion.rutaPropiedades();
+    }
+
+    public static boolean configuracionExternaValida() {
+        return GestorConfiguracion.existeConfiguracionPersistente();
+    }
+
     public static Connection conectar() throws SQLException {
         Properties archivo = configuracion();
         String url = valor("HOTEL_DB_URL", "db.url", archivo);
         String usuario = valor("HOTEL_DB_USER", "db.user", archivo);
         String password = valor("HOTEL_DB_PASSWORD", "db.password", archivo);
+        boolean externa = Files.isRegularFile(GestorConfiguracion.rutaPropiedades());
+        if ((password == null || password.isBlank()) && externa
+                && Files.isRegularFile(GestorConfiguracion.rutaCredenciales())) {
+            try {
+                password = GestorConfiguracion.leerPassword();
+            } catch (IOException | RuntimeException error) {
+                throw new SQLException("No se pudo descifrar la credencial JDBC protegida.", error);
+            }
+        }
         if (url == null || url.isBlank() || usuario == null || usuario.isBlank()) {
             throw new SQLException("Configure db.url y db.user en config.properties o mediante HOTEL_DB_URL y HOTEL_DB_USER.");
         }
@@ -87,10 +106,10 @@ public class ConexionBD {
         return grupo;
     }
 
-    /** Valores incluidos + config.properties (de la carpeta desde donde se abre el programa). */
+    /** Valores incluidos + configuracion persistente externa y fallback de desarrollo. */
     private static synchronized Properties configuracion() throws SQLException {
-        File externo = new File("config.properties");
-        long marca = externo.isFile() ? externo.lastModified() : -1;
+        Path externo = rutaConfiguracionExterna();
+        long marca = Files.isRegularFile(externo) ? externo.toFile().lastModified() : -1;
         if (configuracion != null && marca == marcaArchivo) {
             return configuracion;
         }
@@ -102,16 +121,20 @@ public class ConexionBD {
             throw new SQLException("No se pudo leer la configuración JDBC incluida.", error);
         }
         if (marca >= 0) {
-            try (FileInputStream in = new FileInputStream(externo)) {
+            try (InputStream in = Files.newInputStream(externo)) {
                 nueva.load(in);
             } catch (IOException error) {
-                throw new SQLException("No se pudo leer " + externo.getAbsolutePath() + ".", error);
+                throw new SQLException("No se pudo leer la configuración externa.", error);
             }
-        } else if (!avisoSinArchivo) {
-            avisoSinArchivo = true;
-            LOG.log(Level.WARNING, "No se encontró config.properties en {0}: se usan los valores incluidos "
-                    + "(usuario root sin clave). Copie config.properties.example como config.properties.",
-                    externo.getAbsolutePath());
+        } else {
+            Path desarrollo = Path.of("config.properties").toAbsolutePath().normalize();
+            if (Files.isRegularFile(desarrollo)) {
+                try (InputStream in = Files.newInputStream(desarrollo)) { nueva.load(in); }
+                catch (IOException error) { throw new SQLException("No se pudo leer la configuración local.", error); }
+            } else if (!avisoSinArchivo) {
+                avisoSinArchivo = true;
+                LOG.log(Level.WARNING, "No se encontró configuración externa en {0}.", externo);
+            }
         }
         configuracion = nueva;
         marcaArchivo = marca;

@@ -21,15 +21,7 @@ public class DetalleVentaDAO {
             ps.setInt(1, idVenta);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
-                    DetalleVenta d = new DetalleVenta();
-                    d.setIdDetalle(rs.getInt("id_detalle"));
-                    d.setIdVenta(rs.getInt("id_venta"));
-                    d.setIdProducto(rs.getInt("id_producto"));
-                    d.setCantidad(rs.getInt("cantidad"));
-                    d.setPrecioUnitario(rs.getBigDecimal("precio_unitario"));
-                    d.setSubtotal(rs.getBigDecimal("subtotal"));
-                    d.setNombreProducto(rs.getString("nombre"));
-                    lista.add(d);
+                    lista.add(leerDetalle(rs));
                 }
             }
         }
@@ -47,19 +39,23 @@ public class DetalleVentaDAO {
             ps.setInt(1, idComprobante);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
-                    DetalleVenta d = new DetalleVenta();
-                    d.setIdDetalle(rs.getInt("id_detalle"));
-                    d.setIdVenta(rs.getInt("id_venta"));
-                    d.setIdProducto(rs.getInt("id_producto"));
-                    d.setCantidad(rs.getInt("cantidad"));
-                    d.setPrecioUnitario(rs.getBigDecimal("precio_unitario"));
-                    d.setSubtotal(rs.getBigDecimal("subtotal"));
-                    d.setNombreProducto(rs.getString("nombre"));
-                    lista.add(d);
+                    lista.add(leerDetalle(rs));
                 }
             }
         }
         return lista;
+    }
+
+    private static DetalleVenta leerDetalle(ResultSet rs) throws SQLException {
+        DetalleVenta detalle = new DetalleVenta();
+        detalle.setIdDetalle(rs.getInt("id_detalle"));
+        detalle.setIdVenta(rs.getInt("id_venta"));
+        detalle.setIdProducto(rs.getInt("id_producto"));
+        detalle.setCantidad(rs.getInt("cantidad"));
+        detalle.setPrecioUnitario(rs.getBigDecimal("precio_unitario"));
+        detalle.setSubtotal(rs.getBigDecimal("subtotal"));
+        detalle.setNombreProducto(rs.getString("nombre"));
+        return detalle;
     }
 
     public void insertar(Connection cn, DetalleVenta detalle) throws SQLException {
