@@ -8,6 +8,8 @@ import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.DatePicker;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.control.TabPane;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.DialogPane;
@@ -30,6 +32,8 @@ import untrm.hotel_san_antonio.modelo.servicio.HuespedService;
 import untrm.hotel_san_antonio.modelo.servicio.BeneficioService;
 
 public class PerfilClienteController {
+    @FXML private ScrollPane root;
+    @FXML private TabPane tabsPerfil;
     @FXML private Label lblCliente, lblEstado, lblCanal, lblConsentimiento, lblPuntos, lblError;
     @FXML private Label lblNombre, lblDocumento, lblTelefono, lblEmail, lblEstadias, lblNoches, lblGasto, lblNivel, lblSegmento;
     @FXML private Label lblResumenNombre, lblResumenDocumento, lblResumenTelefono, lblResumenEmail, lblResumenEstadias, lblResumenNoches, lblResumenGasto, lblResumenPuntos, lblResumenNivel;
@@ -46,15 +50,38 @@ public class PerfilClienteController {
     @FXML private TextField txtTipoPreferencia, txtValorPreferencia, txtCanalSeguimiento, txtTipoSeguimiento;
     @FXML private TextArea txtDescripcionSeguimiento;
     @FXML private DatePicker fechaSeguimiento;
+    @FXML private javafx.scene.control.ComboBox<String> cmbEstadiasFecha, cmbEstadiasEstado, cmbConsumoPeriodo, cmbTimelinePeriodo, cmbSeguimientoCanal, cmbSeguimientoEstado;
     private final ClienteCRMService clientes = new ClienteCRMService();
     private final FidelizacionService fidelizacion = new FidelizacionService();
     private final BeneficioService beneficios = new BeneficioService();
     private final HuespedService huespedes = new HuespedService();
     private int idHuesped;
+    private java.util.List<EstadiaCRM> estanciasCargadas = java.util.List.of();
+    private java.util.List<ConsumoCRM> consumosCargados = java.util.List.of();
+    private java.util.List<SeguimientoCliente> seguimientosCargados = java.util.List.of();
 
     public void iniciar(int id) { idHuesped = id; cargar(); }
 
     @FXML public void initialize() {
+        if (root != null) {
+            Runnable responsive = () -> {
+                boolean compacto = root.getViewportBounds().getWidth() > 0 && root.getViewportBounds().getWidth() < 1120;
+                root.getStyleClass().removeAll("crm-compact", "crm-wide");
+                root.getStyleClass().add(compacto ? "crm-compact" : "crm-wide");
+            };
+            root.viewportBoundsProperty().addListener((obs, antes, ahora) -> responsive.run());
+            root.widthProperty().addListener((obs, antes, ahora) -> responsive.run());
+            javafx.application.Platform.runLater(responsive);
+            if (tabsPerfil != null) {
+                root.hvalueProperty().addListener((obs, antes, ahora) -> {
+                    if (ahora.doubleValue() != 0) javafx.application.Platform.runLater(() -> root.setHvalue(0));
+                });
+                tabsPerfil.getSelectionModel().selectedItemProperty().addListener((obs, antes, ahora) -> {
+                    if (ahora != null) javafx.application.Platform.runLater(() -> { root.setVvalue(0); root.setHvalue(0); });
+                });
+            }
+        }
+
         if (tablaEstancias != null) tablaEstancias.setPrefHeight(220);
         columna(tablaPreferencias, "Preferencia", PreferenciaHuesped::getTipo, 150);
         columna(tablaPreferencias, "Detalle", PreferenciaHuesped::getValor, 260);
@@ -76,6 +103,12 @@ public class PerfilClienteController {
         columna(tablaBeneficiosDisponibles, "Beneficio", Beneficio::getNombre, 190);
         columna(tablaBeneficiosDisponibles, "Detalle", Beneficio::getDescripcion, 240);
         columna(tablaBeneficiosDisponibles, "Puntos", b -> String.format("%,d pts", b.getPuntosRequeridos()), 105);
+        if (cmbEstadiasFecha != null) { cmbEstadiasFecha.getItems().setAll("Todas las fechas", "Últimos 7 días", "Últimos 30 días", "Últimos 3 meses", "Últimos 12 meses"); cmbEstadiasFecha.setValue("Todas las fechas"); cmbEstadiasFecha.valueProperty().addListener((o,a,b) -> aplicarFiltrosEstancias()); }
+        if (cmbEstadiasEstado != null) { cmbEstadiasEstado.getItems().setAll("Todos los estados", "FINALIZADA", "PENDIENTE", "CANCELADA"); cmbEstadiasEstado.setValue("Todos los estados"); cmbEstadiasEstado.valueProperty().addListener((o,a,b) -> aplicarFiltrosEstancias()); }
+        if (cmbConsumoPeriodo != null) { cmbConsumoPeriodo.getItems().setAll("Últimos 12 meses", "Últimos 30 días", "Últimos 3 meses", "Últimos 6 meses"); cmbConsumoPeriodo.setValue("Últimos 12 meses"); cmbConsumoPeriodo.valueProperty().addListener((o,a,b) -> aplicarFiltrosConsumos()); }
+        if (cmbTimelinePeriodo != null) { cmbTimelinePeriodo.getItems().setAll("Últimos 6 meses", "Últimos 30 días", "Último año", "Todo el historial"); cmbTimelinePeriodo.setValue("Últimos 6 meses"); cmbTimelinePeriodo.valueProperty().addListener((o,a,b) -> aplicarFiltrosSeguimientos()); }
+        if (cmbSeguimientoCanal != null) { cmbSeguimientoCanal.getItems().setAll("Todos los canales", "Teléfono", "Correo", "Mensaje"); cmbSeguimientoCanal.setValue("Todos los canales"); cmbSeguimientoCanal.valueProperty().addListener((o,a,b) -> aplicarFiltrosSeguimientos()); }
+        if (cmbSeguimientoEstado != null) { cmbSeguimientoEstado.getItems().setAll("Todos los estados", "ABIERTO", "COMPLETADO", "RESPONDIDO"); cmbSeguimientoEstado.setValue("Todos los estados"); cmbSeguimientoEstado.valueProperty().addListener((o,a,b) -> aplicarFiltrosSeguimientos()); }
     }
 
     private <T,V> void columna(TableView<T> tabla, String titulo, java.util.function.Function<T,V> valor, double ancho) {
@@ -137,13 +170,48 @@ public class PerfilClienteController {
     private void cargarActividad() {
         try {
             if (tablaPreferencias != null) tablaPreferencias.setItems(FXCollections.observableArrayList(clientes.preferencias(idHuesped)));
-            if (tablaSeguimientos != null) tablaSeguimientos.setItems(FXCollections.observableArrayList(clientes.seguimientos(idHuesped)));
-            if (tablaTimelineSeguimientos != null) tablaTimelineSeguimientos.setItems(FXCollections.observableArrayList(clientes.seguimientos(idHuesped)));
-            tablaEstancias.setItems(FXCollections.observableArrayList(clientes.estancias(idHuesped)));
-            tablaConsumos.setItems(FXCollections.observableArrayList(clientes.consumos(idHuesped)));
+            seguimientosCargados = clientes.seguimientos(idHuesped);
+            estanciasCargadas = clientes.estancias(idHuesped);
+            consumosCargados = clientes.consumos(idHuesped);
+            aplicarFiltrosSeguimientos();
+            aplicarFiltrosEstancias();
+            aplicarFiltrosConsumos();
             actualizarInsights();
             actualizarConsumos();
         } catch (SQLException | RuntimeException e) { lblError.setText(e.getMessage()); }
+    }
+    private LocalDate fechaDesde(String periodo, LocalDate referencia) {
+        if (periodo == null || periodo.startsWith("Todas") || periodo.startsWith("Todo")) return null;
+        if (periodo.contains("7 días")) return referencia.minusDays(7);
+        if (periodo.contains("30 días")) return referencia.minusDays(30);
+        if (periodo.contains("3 meses")) return referencia.minusMonths(3);
+        if (periodo.contains("6 meses")) return referencia.minusMonths(6);
+        if (periodo.contains("12 meses") || periodo.contains("año")) return referencia.minusMonths(12);
+        return null;
+    }
+    private void aplicarFiltrosEstancias() {
+        if (tablaEstancias == null) return;
+        LocalDate desde=fechaDesde(cmbEstadiasFecha == null ? null : cmbEstadiasFecha.getValue(), LocalDate.now());
+        String estado=cmbEstadiasEstado == null ? "Todos los estados" : cmbEstadiasEstado.getValue();
+        var filtradas=estanciasCargadas.stream().filter(e -> desde == null || !e.ingreso().isBefore(desde)).filter(e -> estado == null || estado.startsWith("Todos") || estado.equalsIgnoreCase(e.estado())).toList();
+        tablaEstancias.setItems(FXCollections.observableArrayList(filtradas)); actualizarInsights();
+    }
+    private void aplicarFiltrosConsumos() {
+        if (tablaConsumos == null) return;
+        LocalDate desde=fechaDesde(cmbConsumoPeriodo == null ? null : cmbConsumoPeriodo.getValue(), LocalDate.now());
+        tablaConsumos.setItems(FXCollections.observableArrayList(consumosCargados.stream().filter(c -> desde == null || !c.fecha().isBefore(desde)).toList())); actualizarConsumos();
+    }
+    private void aplicarFiltrosSeguimientos() {
+        if (tablaSeguimientos == null) return;
+        LocalDate desde=fechaDesde(cmbTimelinePeriodo == null ? null : cmbTimelinePeriodo.getValue(), LocalDate.now());
+        String canal=cmbSeguimientoCanal == null ? "Todos los canales" : cmbSeguimientoCanal.getValue();
+        String estado=cmbSeguimientoEstado == null ? "Todos los estados" : cmbSeguimientoEstado.getValue();
+        var filtrados=seguimientosCargados.stream().filter(s -> desde == null || s.getFechaRegistro() == null || !s.getFechaRegistro().toLocalDate().isBefore(desde)).filter(s -> canal == null || canal.startsWith("Todos") || canal.equalsIgnoreCase(s.getCanal())).filter(s -> estado == null || estado.startsWith("Todos") || estado.equalsIgnoreCase(s.getEstado())).toList();
+        tablaSeguimientos.setItems(FXCollections.observableArrayList(filtrados)); if(tablaTimelineSeguimientos != null) tablaTimelineSeguimientos.setItems(FXCollections.observableArrayList(filtrados));
+    }
+    @FXML private void limpiarFiltrosEstancias() {
+        if (cmbEstadiasFecha != null) cmbEstadiasFecha.setValue("Todas las fechas");
+        if (cmbEstadiasEstado != null) cmbEstadiasEstado.setValue("Todos los estados");
     }
     private void actualizarConsumos() {
         if (tablaConsumos == null || tablaConsumos.getItems().isEmpty()) return;
@@ -178,6 +246,6 @@ public class PerfilClienteController {
         try { Navegacion.abrirModal("/untrm/hotel_san_antonio/vista/nuevos/crm/beneficio_form.fxml", "Gestionar beneficio", (BeneficioFormController c) -> c.iniciar(idHuesped)); }
         catch (Exception e) { lblError.setText(e.getMessage()); }
     }
-    @FXML private void nuevaReserva() { try { Navegacion.abrirModal("/untrm/hotel_san_antonio/vista/Reserva/Nueva_reserva.fxml", "Nueva reserva"); } catch (Exception e) { lblError.setText(e.getMessage()); } }
+    @FXML private void nuevaReserva() { try { Navegacion.abrirVentana("/untrm/hotel_san_antonio/vista/Reserva/Nueva_reserva.fxml", "Nueva reserva"); } catch (Exception e) { lblError.setText(e.getMessage()); } }
     @FXML private void cerrar() { ((javafx.stage.Stage) lblCliente.getScene().getWindow()).close(); }
 }

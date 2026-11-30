@@ -33,6 +33,8 @@ public class ClientesController {
     private final PauseTransition esperaBusqueda = new PauseTransition(Duration.millis(350));
 
     @FXML public void initialize() {
+        // Mantiene la lista compacta para que el área visible muestre aproximadamente 8 filas.
+        tabla.setFixedCellSize(38);
         columna("Cliente", ClienteResumen::nombreCompleto, 220);
         columna("Documento", ClienteResumen::documento, 130);
         columna("Contacto", ClienteResumen::telefono, 130);
@@ -64,14 +66,14 @@ public class ClientesController {
     @FXML private void abrirPerfil() {
         ClienteResumen seleccionado = tabla.getSelectionModel().getSelectedItem();
         if (seleccionado == null) { Alertas.mostrarAdvertencia("Clientes", "Seleccione un cliente."); return; }
-        try { Navegacion.abrirModal(PERFIL, "Perfil del cliente", (PerfilClienteController c) -> c.iniciar(seleccionado.idHuesped())); }
-        catch (IOException | SecurityException e) { Alertas.mostrarError("Clientes", e.getMessage()); }
+        try { Navegacion.abrirVentana(PERFIL, "Perfil del cliente", (PerfilClienteController c) -> c.iniciar(seleccionado.idHuesped())); }
+        catch (Exception e) { Alertas.mostrarError("Clientes", "No se pudo abrir el perfil del cliente.\n\n" + (e.getMessage() == null ? e.toString() : e.getMessage())); }
     }
 
     /** Reutiliza el formulario oficial donde el sistema registra un huésped y su primera reserva. */
     @FXML private void nuevoCliente() {
         try {
-            Navegacion.abrirModal("/untrm/hotel_san_antonio/vista/Reserva/Nueva_reserva.fxml", "Registrar huésped");
+            Navegacion.abrirVentana("/untrm/hotel_san_antonio/vista/Reserva/Nueva_reserva.fxml", "Registrar huésped");
         } catch (IOException | SecurityException e) {
             Alertas.mostrarError("Registrar huésped", "No se pudo abrir el formulario de registro.\n\n" + e.getMessage());
         }

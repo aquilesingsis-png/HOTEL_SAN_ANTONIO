@@ -109,6 +109,56 @@ public class Navegacion {
         modal.showAndWait();
     }
 
+    /** Abre una ventana independiente sin bloquear la ventana principal. */
+    public static void abrirVentana(String rutaFxml, String titulo) throws IOException {
+        Permisos.requerirRuta(rutaFxml);
+        Parent raiz = FXMLLoader.load(Navegacion.class.getResource(rutaFxml));
+        Stage ventana = new Stage();
+        ventana.setTitle(titulo);
+        ventana.setResizable(true);
+        boolean formularioHuesped = rutaFxml.endsWith("Nueva_reserva.fxml");
+        javafx.geometry.Rectangle2D pantalla = javafx.stage.Screen.getPrimary().getVisualBounds();
+        double anchoInicial = formularioHuesped ? pantalla.getWidth() * 0.88 : 1100;
+        double altoInicial = formularioHuesped ? pantalla.getHeight() * 0.88 : 760;
+        ventana.setMinWidth(formularioHuesped ? Math.min(760, anchoInicial) : 860);
+        ventana.setMinHeight(formularioHuesped ? Math.min(520, altoInicial) : 600);
+        Scene escena = new Scene(raiz, anchoInicial, altoInicial);
+        aplicarCss(escena);
+        ventana.setScene(escena);
+        if (formularioHuesped) {
+            ventana.setX(pantalla.getMinX() + (pantalla.getWidth() - anchoInicial) / 2);
+            ventana.setY(pantalla.getMinY() + (pantalla.getHeight() - altoInicial) / 2);
+        }
+        ventana.show();
+        ventana.toFront();
+    }
+
+    /** Abre una ventana independiente y permite inicializar su controlador antes de mostrarla. */
+    public static <T> void abrirVentana(String rutaFxml, String titulo, java.util.function.Consumer<T> configurador) throws IOException {
+        Permisos.requerirRuta(rutaFxml);
+        FXMLLoader loader = new FXMLLoader(Navegacion.class.getResource(rutaFxml));
+        Parent raiz = loader.load();
+        if (configurador != null) configurador.accept(loader.<T>getController());
+        Stage ventana = new Stage();
+        ventana.setTitle(titulo);
+        ventana.setResizable(true);
+        boolean perfilCliente = rutaFxml.endsWith("perfil_cliente.fxml");
+        javafx.geometry.Rectangle2D pantalla = javafx.stage.Screen.getPrimary().getVisualBounds();
+        double anchoInicial = perfilCliente ? pantalla.getWidth() * 0.90 : 1100;
+        double altoInicial = perfilCliente ? pantalla.getHeight() * 0.90 : 760;
+        ventana.setMinWidth(perfilCliente ? Math.min(760, anchoInicial) : 860);
+        ventana.setMinHeight(perfilCliente ? Math.min(500, altoInicial) : 600);
+        Scene escena = new Scene(raiz, anchoInicial, altoInicial);
+        aplicarCss(escena);
+        ventana.setScene(escena);
+        if (perfilCliente) {
+            ventana.setX(pantalla.getMinX() + (pantalla.getWidth() - anchoInicial) / 2);
+            ventana.setY(pantalla.getMinY() + (pantalla.getHeight() - altoInicial) / 2);
+        }
+        ventana.show();
+        ventana.toFront();
+    }
+
     private static void aplicarCss(Scene escena) {
         EstiloGlobal.instalar(escena);
     }

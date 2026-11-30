@@ -3,6 +3,7 @@ package untrm.hotel_san_antonio.modelo.servicio;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.List;
+import java.util.Map;
 import untrm.hotel_san_antonio.modelo.MovimientoPuntos;
 import untrm.hotel_san_antonio.modelo.NivelFidelizacion;
 import untrm.hotel_san_antonio.modelo.ReglaFidelizacion;
@@ -15,6 +16,11 @@ import untrm.hotel_san_antonio.modelo.seguridad.SesionActual;
 public class FidelizacionService {
     private final FidelizacionDAO dao=new FidelizacionDAO(); private final AuditoriaDAO auditoria=new AuditoriaDAO();
     public List<NivelFidelizacion> niveles()throws SQLException{Permisos.requerir("ADMINISTRADOR","RECEPCIONISTA");try(Connection c=ConexionBD.conectar()){dao.asegurarConfiguracion(c,SesionActual.getUsuario().getIdUsuario());return dao.niveles(c);}}
+    public Map<String,Integer> distribucionMiembros()throws SQLException{Permisos.requerir("ADMINISTRADOR","RECEPCIONISTA");try(Connection c=ConexionBD.conectar()){dao.asegurarConfiguracion(c,SesionActual.getUsuario().getIdUsuario());return dao.distribucionMiembros(c);}}
+    public List<String[]> beneficiosMasUsados()throws SQLException{Permisos.requerir("ADMINISTRADOR","RECEPCIONISTA");try(Connection c=ConexionBD.conectar()){dao.asegurarConfiguracion(c,SesionActual.getUsuario().getIdUsuario());return dao.beneficiosMasUsados(c);}}
+    public void crearNivel(String nombre,String descripcion,int orden,int estadias,int puntos,String color)throws SQLException{Permisos.requerir("ADMINISTRADOR");if(nombre==null||nombre.isBlank())throw new IllegalArgumentException("El nombre del nivel es obligatorio.");if(orden<1||estadias<0||puntos<0)throw new IllegalArgumentException("Orden, estadías y puntos deben ser valores válidos.");try(Connection c=ConexionBD.conectar()){dao.crearNivel(c,nombre.trim(),descripcion==null?"":descripcion.trim(),orden,estadias,puntos,color==null||color.isBlank()?"#A87425":color.trim());}}
+    public void actualizarNivel(int id,String nombre,String descripcion,int orden,int estadias,int puntos,String color)throws SQLException{Permisos.requerir("ADMINISTRADOR");if(nombre==null||nombre.isBlank())throw new IllegalArgumentException("El nombre del nivel es obligatorio.");if(orden<1||estadias<0||puntos<0)throw new IllegalArgumentException("Orden, estadías y puntos deben ser valores válidos.");try(Connection c=ConexionBD.conectar()){dao.actualizarNivel(c,id,nombre.trim(),descripcion==null?"":descripcion.trim(),orden,estadias,puntos,color==null||color.isBlank()?"#A87425":color.trim());}}
+    public void eliminarNivel(int id)throws SQLException{Permisos.requerir("ADMINISTRADOR");try(Connection c=ConexionBD.conectar()){dao.eliminarNivel(c,id);}}
     public List<ReglaFidelizacion> reglas()throws SQLException{Permisos.requerir("ADMINISTRADOR");try(Connection c=ConexionBD.conectar()){dao.asegurarConfiguracion(c,SesionActual.getUsuario().getIdUsuario());return dao.reglas(c);}}
     public int[] estadisticas()throws SQLException{Permisos.requerir("ADMINISTRADOR","RECEPCIONISTA");try(Connection c=ConexionBD.conectar()){dao.asegurarConfiguracion(c,SesionActual.getUsuario().getIdUsuario());return dao.estadisticas(c);}}
     public void crearBeneficio(String nombre,String descripcion,String tipo,String nivel,int puntos)throws SQLException{Permisos.requerir("ADMINISTRADOR");if(nombre==null||nombre.isBlank())throw new IllegalArgumentException("El nombre es obligatorio.");if(puntos<0)throw new IllegalArgumentException("Los puntos no pueden ser negativos.");try(Connection c=ConexionBD.conectar()){dao.crearBeneficio(c,nombre.trim(),descripcion==null?"":descripcion.trim(),tipo,nivel,puntos);}}
