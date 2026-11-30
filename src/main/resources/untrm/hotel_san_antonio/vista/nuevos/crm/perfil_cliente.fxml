@@ -2,14 +2,378 @@
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
-<ScrollPane fx:id="root" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="untrm.hotel_san_antonio.controlador.PerfilClienteController" fitToWidth="true" fitToHeight="false" hbarPolicy="NEVER" vbarPolicy="AS_NEEDED" pannable="false" focusTraversable="false" stylesheets="@crm.css" styleClass="crm-root">
-<content><VBox spacing="16" styleClass="crm-root"><padding><Insets top="22" right="28" bottom="22" left="28"/></padding>
-<HBox alignment="CENTER_LEFT" spacing="10"><Button text="‹" onAction="#cerrar" styleClass="crm-back" focusTraversable="false" accessibleText="Volver"/><VBox><Label text="Clientes y fidelización  ›  Gestión de clientes" styleClass="crm-breadcrumb"/><Label text="Perfil del cliente" styleClass="crm-title"/><Label fx:id="lblCliente" text="Cliente" styleClass="crm-subtitle"/></VBox><Region HBox.hgrow="ALWAYS"/><Button text="✎ Editar perfil" onAction="#editarPerfil" styleClass="crm-secondary"/></HBox>
-<HBox styleClass="crm-profile-card" spacing="18" alignment="CENTER_LEFT"><Label text="♙" styleClass="crm-avatar"/><VBox spacing="6" HBox.hgrow="ALWAYS"><Label fx:id="lblNombre" styleClass="crm-profile-name"/><HBox spacing="14"><Label fx:id="lblDocumento"/><Label fx:id="lblTelefono"/><Label fx:id="lblEmail"/></HBox><Label fx:id="lblNivel" styleClass="crm-badge"/></VBox><VBox styleClass="crm-kpi" prefWidth="110"><Label text="▣ Estadías" styleClass="crm-kpi-label"/><Label fx:id="lblEstadias" styleClass="crm-kpi-value"/></VBox><VBox styleClass="crm-kpi" prefWidth="110"><Label text="☾ Noches" styleClass="crm-kpi-label"/><Label fx:id="lblNoches" styleClass="crm-kpi-value"/></VBox><VBox styleClass="crm-kpi" prefWidth="145"><Label text="◎ Consumo total" styleClass="crm-kpi-label"/><Label fx:id="lblGasto" styleClass="crm-kpi-value"/></VBox><VBox styleClass="crm-kpi" prefWidth="110"><Label text="★ Puntos" styleClass="crm-kpi-label"/><Label fx:id="lblPuntos" styleClass="crm-kpi-value"/></VBox></HBox>
-<TabPane fx:id="tabsPerfil" prefHeight="600" minHeight="420" maxHeight="680" styleClass="crm-tabs"><Tab text="▦ Resumen" closable="false"><VBox spacing="14" style="-fx-padding:16;"><HBox spacing="14" maxHeight="245"><VBox styleClass="crm-section" HBox.hgrow="ALWAYS"><Label text="Información general" styleClass="crm-section-title"/><GridPane hgap="18" vgap="10"><Label text="Nombre completo"/><Label fx:id="lblResumenNombre" GridPane.columnIndex="1"/><Label text="Documento" GridPane.rowIndex="1"/><Label fx:id="lblResumenDocumento" GridPane.columnIndex="1" GridPane.rowIndex="1"/><Label text="Teléfono" GridPane.rowIndex="2"/><Label fx:id="lblResumenTelefono" GridPane.columnIndex="1" GridPane.rowIndex="2"/><Label text="Correo electrónico" GridPane.rowIndex="3"/><Label fx:id="lblResumenEmail" GridPane.columnIndex="1" GridPane.rowIndex="3"/><Label text="Segmento" GridPane.rowIndex="4"/><Label fx:id="lblSegmento" GridPane.columnIndex="1" GridPane.rowIndex="4"/></GridPane></VBox><VBox styleClass="crm-section" HBox.hgrow="ALWAYS"><Label text="Indicadores del cliente" styleClass="crm-section-title"/><HBox spacing="10"><VBox styleClass="crm-kpi" HBox.hgrow="ALWAYS"><Label text="Estadías" styleClass="crm-kpi-label"/><Label fx:id="lblResumenEstadias" styleClass="crm-kpi-value"/></VBox><VBox styleClass="crm-kpi" HBox.hgrow="ALWAYS"><Label text="Noches" styleClass="crm-kpi-label"/><Label fx:id="lblResumenNoches" styleClass="crm-kpi-value"/></VBox></HBox><HBox spacing="10"><VBox styleClass="crm-kpi" HBox.hgrow="ALWAYS"><Label text="Consumo" styleClass="crm-kpi-label"/><Label fx:id="lblResumenGasto" styleClass="crm-kpi-value"/></VBox><VBox styleClass="crm-kpi" HBox.hgrow="ALWAYS"><Label text="Puntos" styleClass="crm-kpi-label"/><Label fx:id="lblResumenPuntos" styleClass="crm-kpi-value"/></VBox></HBox></VBox></HBox><HBox spacing="14"><VBox styleClass="crm-section" HBox.hgrow="ALWAYS"><Label text="Preferencias destacadas" styleClass="crm-section-title"/><Label text="Registra y consulta las preferencias del huésped en la pestaña Preferencias." wrapText="true"/><Label text="El historial completo de estancias se encuentra en la pestaña Estancias." wrapText="true"/></VBox><VBox styleClass="crm-section" prefWidth="300"><Label text="Fidelización y beneficios" styleClass="crm-section-title"/><Label text="Nivel actual"/><Label fx:id="lblResumenNivel" styleClass="crm-badge"/><Label text="Estado de participación"/><Label fx:id="lblEstado"/><Label text="Canal de contacto"/><Label fx:id="lblCanal"/><Label text="Consentimiento comercial"/><Label fx:id="lblConsentimiento"/><Button text="🎁 Gestionar beneficio" onAction="#gestionarBeneficio" styleClass="crm-primary"/></VBox></HBox></VBox></Tab>
-<Tab text="▱ Estadías" closable="false"><HBox spacing="14" style="-fx-padding:16;"><VBox styleClass="crm-section" spacing="10" HBox.hgrow="ALWAYS"><HBox alignment="CENTER_LEFT"><VBox><Label text="▣ Historial de estadías" styleClass="crm-section-title"/><Label text="Todas las reservas y estadías registradas del cliente." styleClass="crm-subtitle"/></VBox><Region HBox.hgrow="ALWAYS"/><Button text="＋ Nueva reserva" onAction="#nuevaReserva" styleClass="crm-primary"/></HBox><HBox spacing="10"><VBox styleClass="crm-kpi" HBox.hgrow="ALWAYS"><Label text="▣ Reservas" styleClass="crm-kpi-label"/><Label fx:id="lblTotalReservas" text="0" styleClass="crm-small-value"/><Label text="Reservas" styleClass="crm-kpi-label"/></VBox><VBox styleClass="crm-kpi" HBox.hgrow="ALWAYS"><Label text="☾ Noches" styleClass="crm-kpi-label"/><Label fx:id="lblTotalNoches" text="0" styleClass="crm-small-value"/><Label text="Noches" styleClass="crm-kpi-label"/></VBox><VBox styleClass="crm-kpi" HBox.hgrow="ALWAYS"><Label text="Promedio" styleClass="crm-kpi-label"/><Label fx:id="lblPromedioEstadias" text="0.0" styleClass="crm-small-value"/><Label text="Noches por estadía" styleClass="crm-kpi-label"/></VBox><VBox styleClass="crm-kpi" HBox.hgrow="ALWAYS"><Label text="Completadas" styleClass="crm-kpi-label"/><Label fx:id="lblEstadiasCompletadas" text="0 %" styleClass="crm-small-value"/><Label text="Estadías finalizadas" styleClass="crm-kpi-label"/></VBox></HBox><HBox spacing="8"><ComboBox fx:id="cmbEstadiasFecha" promptText="Fecha de ingreso" prefWidth="190"/><ComboBox fx:id="cmbEstadiasEstado" promptText="Todos los estados" prefWidth="180"/><Region HBox.hgrow="ALWAYS"/><Button text="⌕ Limpiar filtros" onAction="#limpiarFiltrosEstancias" styleClass="crm-secondary"/></HBox><TableView fx:id="tablaEstancias" prefHeight="270" minHeight="240" maxHeight="300" styleClass="crm-table"/></VBox><VBox styleClass="crm-section" prefWidth="260" spacing="12"><Label text="▥ Insights del cliente" styleClass="crm-section-title"/><VBox styleClass="crm-insight"><Label text="▣ Habitación favorita" styleClass="crm-kpi-label"/><Label fx:id="lblHabitacionFavorita" text="Sin datos" styleClass="crm-profile-name"/></VBox><VBox styleClass="crm-insight"><Label text="▣ Última estadía" styleClass="crm-kpi-label"/><Label fx:id="lblUltimaEstadia" text="Sin datos" wrapText="true"/></VBox><VBox styleClass="crm-insight"><Label text="☾ Promedio de noches" styleClass="crm-kpi-label"/><Label fx:id="lblPromedioNoches" text="Sin datos" wrapText="true"/></VBox></VBox></HBox></Tab>
-<Tab text="🛒 Consumos" closable="false"><HBox spacing="14" style="-fx-padding:16;"><VBox styleClass="crm-section" spacing="10" HBox.hgrow="ALWAYS"><HBox alignment="CENTER_LEFT"><VBox><Label text="🛒 Consumos y transacciones" styleClass="crm-section-title"/><Label text="Detalle de los consumos registrados del cliente." styleClass="crm-subtitle"/></VBox><Region HBox.hgrow="ALWAYS"/><Button text="⇩ Exportar" styleClass="crm-secondary"/></HBox><HBox spacing="8"><VBox styleClass="crm-kpi" HBox.hgrow="ALWAYS"><Label text="◎ Consumo total" styleClass="crm-kpi-label"/><Label fx:id="lblConsumoTotal" text="S/ 0.00" styleClass="crm-small-value"/><Label text="Periodo actual" styleClass="crm-kpi-label"/></VBox><VBox styleClass="crm-kpi" HBox.hgrow="ALWAYS"><Label text="▤ Ticket promedio" styleClass="crm-kpi-label"/><Label fx:id="lblTicketPromedio" text="S/ 0.00" styleClass="crm-small-value"/><Label text="Por transacción" styleClass="crm-kpi-label"/></VBox><VBox styleClass="crm-kpi" HBox.hgrow="ALWAYS"><Label text="▣ Consumo por estadía" styleClass="crm-kpi-label"/><Label fx:id="lblConsumoEstancia" text="S/ 0.00" styleClass="crm-small-value"/><Label text="Promedio calculado" styleClass="crm-kpi-label"/></VBox><VBox styleClass="crm-kpi" HBox.hgrow="ALWAYS"><Label text="★ Categoría frecuente" styleClass="crm-kpi-label"/><Label fx:id="lblCategoriaFrecuente" text="Sin datos" styleClass="crm-small-value"/></VBox></HBox><HBox alignment="CENTER_LEFT"><Label text="Consumos registrados" styleClass="crm-section-title"/><Region HBox.hgrow="ALWAYS"/><ComboBox fx:id="cmbConsumoPeriodo" promptText="Últimos 12 meses" prefWidth="150"/><Button text="⌕ Filtrar" styleClass="crm-secondary"/></HBox><TableView fx:id="tablaConsumos" prefHeight="300" minHeight="240" maxHeight="330" styleClass="crm-table"/></VBox><VBox styleClass="crm-section" prefWidth="285" spacing="12"><Label text="▥ Desglose de consumo" styleClass="crm-section-title"/><VBox styleClass="crm-insight"><Label text="◎ Consumo del período" styleClass="crm-kpi-label"/><Label fx:id="lblConsumoPeriodo" text="S/ 0.00" styleClass="crm-small-value"/></VBox><VBox styleClass="crm-insight"><Label text="▣ Consumo por estadía (prom.)" styleClass="crm-kpi-label"/><Label fx:id="lblResumenConsumoEstancia" text="S/ 0.00" styleClass="crm-small-value"/></VBox><VBox styleClass="crm-insight"><Label text="▤ Ticket promedio" styleClass="crm-kpi-label"/><Label fx:id="lblResumenTicket" text="S/ 0.00" styleClass="crm-small-value"/></VBox></VBox></HBox></Tab>
-<Tab text="▱ Seguimiento" closable="false"><HBox spacing="12" style="-fx-padding:16;"><VBox spacing="12" HBox.hgrow="ALWAYS"><VBox styleClass="crm-section" spacing="8"><HBox alignment="CENTER_LEFT"><Label text="⌘ Línea de tiempo de contactos e interacciones" styleClass="crm-section-title"/><Region HBox.hgrow="ALWAYS"/><ComboBox fx:id="cmbTimelinePeriodo" promptText="Últimos 6 meses" prefWidth="140"/></HBox><TableView fx:id="tablaTimelineSeguimientos" prefHeight="150" minHeight="130" styleClass="crm-table"/></VBox><VBox styleClass="crm-section" spacing="8"><HBox alignment="CENTER_LEFT"><Label text="▤ Seguimientos" styleClass="crm-section-title"/><Region HBox.hgrow="ALWAYS"/><Label text="Canal:"/><ComboBox fx:id="cmbSeguimientoCanal" promptText="Todos los canales" prefWidth="125"/><Label text="Estado:"/><ComboBox fx:id="cmbSeguimientoEstado" promptText="Todos los estados" prefWidth="125"/></HBox><TableView fx:id="tablaSeguimientos" prefHeight="170" minHeight="150" styleClass="crm-table"/></VBox><VBox styleClass="crm-section" spacing="8"><HBox alignment="CENTER_LEFT"><Label text="▤ Notas del cliente" styleClass="crm-section-title"/><Region HBox.hgrow="ALWAYS"/><Label text="Última actualización desde la base de datos" styleClass="crm-subtitle"/></HBox><Label text="Los seguimientos y notas registrados se consultan desde la base de datos." wrapText="true"/></VBox></VBox><VBox styleClass="crm-section" prefWidth="300" spacing="10"><Label text="▢ Registrar nuevo seguimiento" styleClass="crm-section-title"/><Label text="Canal *" styleClass="crm-kpi-label"/><TextField fx:id="txtCanalSeguimiento" promptText="Teléfono, correo o mensaje"/><Label text="Tipo *" styleClass="crm-kpi-label"/><TextField fx:id="txtTipoSeguimiento" promptText="Seguimiento o promoción"/><Label text="Descripción *" styleClass="crm-kpi-label"/><TextArea fx:id="txtDescripcionSeguimiento" promptText="Describe el contacto o la interacción con el cliente..." prefRowCount="5" wrapText="true"/><Label text="Próximo seguimiento" styleClass="crm-kpi-label"/><DatePicker fx:id="fechaSeguimiento" promptText="Selecciona una fecha"/><Button text="▣ Guardar seguimiento" onAction="#agregarSeguimiento" styleClass="crm-primary" maxWidth="Infinity"/></VBox></HBox></Tab>
-<Tab text="✪ Fidelización" closable="false"><ScrollPane fitToWidth="true" pannable="true" hbarPolicy="NEVER" vbarPolicy="AS_NEEDED" style="-fx-background-color:transparent;"><content><VBox spacing="12" style="-fx-padding:16;"><HBox spacing="10"><VBox styleClass="crm-section" prefWidth="230"><HBox spacing="12" alignment="CENTER_LEFT"><Label text="✪" styleClass="crm-icon"/><VBox><Label text="Nivel actual" styleClass="crm-kpi-label"/><Label fx:id="lblNivelFidelizacion" text="Sin nivel" styleClass="crm-loyalty-value"/></VBox></HBox></VBox><VBox styleClass="crm-section" HBox.hgrow="ALWAYS" spacing="7"><HBox alignment="CENTER_LEFT"><Label text="Progreso al siguiente nivel:" styleClass="crm-kpi-label"/><Label fx:id="lblSiguienteNivel" text="—" styleClass="crm-section-title"/><Region HBox.hgrow="ALWAYS"/><Label text="72%" styleClass="crm-loyalty-percent"/></HBox><ProgressBar fx:id="barraProgresoFidelizacion" progress="0.0" maxWidth="Infinity"/><Label fx:id="lblProgresoPuntos" text="0 de 0 puntos" styleClass="crm-subtitle"/></VBox><VBox styleClass="crm-section" prefWidth="250" spacing="6"><Label text="Saldo de puntos" styleClass="crm-kpi-label"/><Label fx:id="lblSaldoFidelizacion" text="0 pts" styleClass="crm-loyalty-value"/><Button text="🎁 Gestionar beneficio" onAction="#gestionarBeneficio" styleClass="crm-primary"/></VBox></HBox><HBox spacing="10" VBox.vgrow="ALWAYS"><VBox styleClass="crm-section" prefWidth="420" spacing="8" HBox.hgrow="ALWAYS"><HBox alignment="CENTER_LEFT"><Label text="▱ Historial de movimientos de puntos" styleClass="crm-section-title"/><Region HBox.hgrow="ALWAYS"/><Button text="Ver todo ›" styleClass="crm-link-button"/></HBox><TableView fx:id="tablaMovimientosPuntos" prefHeight="190" minHeight="160" styleClass="crm-table" VBox.vgrow="ALWAYS"/></VBox><VBox styleClass="crm-section" prefWidth="320" spacing="8" HBox.hgrow="ALWAYS"><HBox alignment="CENTER_LEFT"><Label text="🎁 Beneficios disponibles" styleClass="crm-section-title"/><Region HBox.hgrow="ALWAYS"/><Button text="Ver todos ›" styleClass="crm-link-button"/></HBox><Label text="Beneficios del nivel actual" styleClass="crm-subtitle"/><TableView fx:id="tablaBeneficiosDisponibles" prefHeight="190" minHeight="160" styleClass="crm-table" VBox.vgrow="ALWAYS"/><Button text="Gestionar beneficio" onAction="#gestionarBeneficio" styleClass="crm-secondary"/></VBox><VBox styleClass="crm-section" prefWidth="250" spacing="8"><HBox alignment="CENTER_LEFT"><Label text="✓ Beneficios utilizados" styleClass="crm-section-title"/><Region HBox.hgrow="ALWAYS"/><Button text="Ver historial ›" styleClass="crm-link-button"/></HBox><Label fx:id="lblBeneficiosUsados" text="0" styleClass="crm-loyalty-value"/><Label text="Beneficios en total" styleClass="crm-subtitle"/><Separator/><Label text="Los canjes registrados aparecen aquí." styleClass="crm-subtitle" wrapText="true"/></VBox></HBox><VBox styleClass="crm-section" spacing="10"><Label text="▤ Reglas del programa de fidelización" styleClass="crm-section-title"/><HBox spacing="18"><VBox HBox.hgrow="ALWAYS"><Label text="Acumulación" styleClass="crm-kpi-label"/><Label text="10 pts por cada S/ 1,000 en estadías y consumos" wrapText="true"/></VBox><VBox HBox.hgrow="ALWAYS"><Label text="Niveles" styleClass="crm-kpi-label"/><Label text="Plata · Oro · Platino"/></VBox><VBox HBox.hgrow="ALWAYS"><Label text="Vigencia de puntos" styleClass="crm-kpi-label"/><Label text="Según la última actividad" wrapText="true"/></VBox><VBox HBox.hgrow="ALWAYS"><Label text="Canje" styleClass="crm-kpi-label"/><Label text="Puntos canjeables por beneficios" wrapText="true"/></VBox></HBox></VBox></VBox></content></ScrollPane></Tab></TabPane>
-<Label fx:id="lblError" style="-fx-text-fill:#B64832;" wrapText="true"/><HBox alignment="CENTER_RIGHT" spacing="10"><Button text="Actualizar" onAction="#actualizar" styleClass="crm-secondary"/><Button text="Cerrar" onAction="#cerrar" styleClass="crm-primary"/></HBox>
-</VBox></content></ScrollPane>
+<VBox fx:id="root" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="untrm.hotel_san_antonio.controlador.PerfilClienteController" stylesheets="@crm.css" styleClass="crm-root" spacing="16">
+    <padding>
+        <Insets top="22" right="28" bottom="22" left="28"/>
+    </padding>
+    <HBox alignment="CENTER_LEFT" spacing="10">
+        <Button text="‹" onAction="#cerrar" styleClass="crm-back" focusTraversable="false" accessibleText="Volver"/>
+        <VBox>
+            <Label text="Clientes y fidelización  ›  Gestión de clientes" styleClass="crm-breadcrumb"/>
+            <Label text="Perfil del cliente" styleClass="crm-title"/>
+            <Label fx:id="lblCliente" text="Cliente" styleClass="crm-subtitle"/>
+        </VBox>
+        <Region HBox.hgrow="ALWAYS"/>
+        <Button text="✎ Editar perfil" onAction="#editarPerfil" styleClass="crm-secondary"/>
+    </HBox>
+    <HBox styleClass="crm-profile-card" spacing="18" alignment="CENTER_LEFT">
+        <Label text="♙" styleClass="crm-avatar"/>
+        <VBox spacing="6" HBox.hgrow="ALWAYS">
+            <Label fx:id="lblNombre" styleClass="crm-profile-name"/>
+            <HBox spacing="14">
+                <Label fx:id="lblDocumento"/>
+                <Label fx:id="lblTelefono"/>
+                <Label fx:id="lblEmail"/>
+            </HBox>
+            <Label fx:id="lblNivel" styleClass="crm-badge"/>
+        </VBox>
+        <VBox styleClass="crm-kpi" prefWidth="110">
+            <Label text="▣ Estadías" styleClass="crm-kpi-label"/>
+            <Label fx:id="lblEstadias" styleClass="crm-kpi-value"/>
+        </VBox>
+        <VBox styleClass="crm-kpi" prefWidth="110">
+            <Label text="☾ Noches" styleClass="crm-kpi-label"/>
+            <Label fx:id="lblNoches" styleClass="crm-kpi-value"/>
+        </VBox>
+        <VBox styleClass="crm-kpi" prefWidth="145">
+            <Label text="◎ Consumo total" styleClass="crm-kpi-label"/>
+            <Label fx:id="lblGasto" styleClass="crm-kpi-value"/>
+        </VBox>
+        <VBox styleClass="crm-kpi" prefWidth="110">
+            <Label text="★ Puntos" styleClass="crm-kpi-label"/>
+            <Label fx:id="lblPuntos" styleClass="crm-kpi-value"/>
+        </VBox>
+    </HBox>
+    <TabPane fx:id="tabsPerfil" prefHeight="600" minHeight="420" maxHeight="680" styleClass="crm-tabs">
+        <Tab text="▦ Resumen" closable="false">
+            <ScrollPane fitToWidth="true" pannable="true" hbarPolicy="NEVER" vbarPolicy="AS_NEEDED" style="-fx-background-color:transparent;">
+                <content>
+                    <VBox spacing="14" style="-fx-padding:16;">
+                        <HBox spacing="14" maxHeight="245">
+                            <VBox styleClass="crm-section" HBox.hgrow="ALWAYS">
+                                <Label text="Información general" styleClass="crm-section-title"/>
+                                <GridPane hgap="18" vgap="10">
+                                    <Label text="Nombre completo"/>
+                                    <Label fx:id="lblResumenNombre" GridPane.columnIndex="1"/>
+                                    <Label text="Documento" GridPane.rowIndex="1"/>
+                                    <Label fx:id="lblResumenDocumento" GridPane.columnIndex="1" GridPane.rowIndex="1"/>
+                                    <Label text="Teléfono" GridPane.rowIndex="2"/>
+                                    <Label fx:id="lblResumenTelefono" GridPane.columnIndex="1" GridPane.rowIndex="2"/>
+                                    <Label text="Correo electrónico" GridPane.rowIndex="3"/>
+                                    <Label fx:id="lblResumenEmail" GridPane.columnIndex="1" GridPane.rowIndex="3"/>
+                                    <Label text="Segmento" GridPane.rowIndex="4"/>
+                                    <Label fx:id="lblSegmento" GridPane.columnIndex="1" GridPane.rowIndex="4"/>
+                                </GridPane>
+                            </VBox>
+                            <VBox styleClass="crm-section" HBox.hgrow="ALWAYS">
+                                <Label text="Indicadores del cliente" styleClass="crm-section-title"/>
+                                <HBox spacing="10">
+                                    <VBox styleClass="crm-kpi" HBox.hgrow="ALWAYS">
+                                        <Label text="Estadías" styleClass="crm-kpi-label"/>
+                                        <Label fx:id="lblResumenEstadias" styleClass="crm-kpi-value"/>
+                                    </VBox>
+                                    <VBox styleClass="crm-kpi" HBox.hgrow="ALWAYS">
+                                        <Label text="Noches" styleClass="crm-kpi-label"/>
+                                        <Label fx:id="lblResumenNoches" styleClass="crm-kpi-value"/>
+                                    </VBox>
+                                </HBox>
+                                <HBox spacing="10">
+                                    <VBox styleClass="crm-kpi" HBox.hgrow="ALWAYS">
+                                        <Label text="Consumo" styleClass="crm-kpi-label"/>
+                                        <Label fx:id="lblResumenGasto" styleClass="crm-kpi-value"/>
+                                    </VBox>
+                                    <VBox styleClass="crm-kpi" HBox.hgrow="ALWAYS">
+                                        <Label text="Puntos" styleClass="crm-kpi-label"/>
+                                        <Label fx:id="lblResumenPuntos" styleClass="crm-kpi-value"/>
+                                    </VBox>
+                                </HBox>
+                            </VBox>
+                        </HBox>
+                        <HBox spacing="14">
+                            <VBox styleClass="crm-section" HBox.hgrow="ALWAYS">
+                                <Label text="Preferencias destacadas" styleClass="crm-section-title"/>
+                                <Label text="Registra y consulta las preferencias del huésped en la pestaña Preferencias." wrapText="true"/>
+                                <Label text="El historial completo de estancias se encuentra en la pestaña Estancias." wrapText="true"/>
+                            </VBox>
+                            <VBox styleClass="crm-section" prefWidth="300">
+                                <Label text="Fidelización y beneficios" styleClass="crm-section-title"/>
+                                <Label text="Nivel actual"/>
+                                <Label fx:id="lblResumenNivel" styleClass="crm-badge"/>
+                                <Label text="Estado de participación"/>
+                                <Label fx:id="lblEstado"/>
+                                <Label text="Canal de contacto"/>
+                                <Label fx:id="lblCanal"/>
+                                <Label text="Consentimiento comercial"/>
+                                <Label fx:id="lblConsentimiento"/>
+                                <Button text="🎁 Gestionar beneficio" onAction="#gestionarBeneficio" styleClass="crm-primary"/>
+                            </VBox>
+                        </HBox>
+                    </VBox>
+                </content>
+            </ScrollPane>
+        </Tab>
+        <Tab text="▱ Estadías" closable="false">
+            <ScrollPane fitToWidth="true" pannable="true" hbarPolicy="NEVER" vbarPolicy="AS_NEEDED" style="-fx-background-color:transparent;">
+                <content>
+                    <HBox spacing="14" style="-fx-padding:16;">
+                        <VBox styleClass="crm-section" spacing="10" HBox.hgrow="ALWAYS">
+                            <HBox alignment="CENTER_LEFT">
+                                <VBox>
+                                    <Label text="▣ Historial de estadías" styleClass="crm-section-title"/>
+                                    <Label text="Todas las reservas y estadías registradas del cliente." styleClass="crm-subtitle"/>
+                                </VBox>
+                                <Region HBox.hgrow="ALWAYS"/>
+                                <Button text="＋ Nueva reserva" onAction="#nuevaReserva" styleClass="crm-primary"/>
+                            </HBox>
+                            <HBox spacing="10">
+                                <VBox styleClass="crm-kpi" HBox.hgrow="ALWAYS">
+                                    <Label text="▣ Reservas" styleClass="crm-kpi-label"/>
+                                    <Label fx:id="lblTotalReservas" text="0" styleClass="crm-small-value"/>
+                                    <Label text="Reservas" styleClass="crm-kpi-label"/>
+                                </VBox>
+                                <VBox styleClass="crm-kpi" HBox.hgrow="ALWAYS">
+                                    <Label text="☾ Noches" styleClass="crm-kpi-label"/>
+                                    <Label fx:id="lblTotalNoches" text="0" styleClass="crm-small-value"/>
+                                    <Label text="Noches" styleClass="crm-kpi-label"/>
+                                </VBox>
+                                <VBox styleClass="crm-kpi" HBox.hgrow="ALWAYS">
+                                    <Label text="Promedio" styleClass="crm-kpi-label"/>
+                                    <Label fx:id="lblPromedioEstadias" text="0.0" styleClass="crm-small-value"/>
+                                    <Label text="Noches por estadía" styleClass="crm-kpi-label"/>
+                                </VBox>
+                                <VBox styleClass="crm-kpi" HBox.hgrow="ALWAYS">
+                                    <Label text="Completadas" styleClass="crm-kpi-label"/>
+                                    <Label fx:id="lblEstadiasCompletadas" text="0 %" styleClass="crm-small-value"/>
+                                    <Label text="Estadías finalizadas" styleClass="crm-kpi-label"/>
+                                </VBox>
+                            </HBox>
+                            <HBox spacing="8">
+                                <ComboBox fx:id="cmbEstadiasFecha" promptText="Fecha de ingreso" prefWidth="190"/>
+                                <ComboBox fx:id="cmbEstadiasEstado" promptText="Todos los estados" prefWidth="180"/>
+                                <Region HBox.hgrow="ALWAYS"/>
+                                <Button text="⌕ Limpiar filtros" onAction="#limpiarFiltrosEstancias" styleClass="crm-secondary"/>
+                            </HBox>
+                            <TableView fx:id="tablaEstancias" prefHeight="270" minHeight="240" maxHeight="300" styleClass="crm-table"/>
+                        </VBox>
+                        <VBox styleClass="crm-section" prefWidth="260" spacing="12">
+                            <Label text="▥ Insights del cliente" styleClass="crm-section-title"/>
+                            <VBox styleClass="crm-insight">
+                                <Label text="▣ Habitación favorita" styleClass="crm-kpi-label"/>
+                                <Label fx:id="lblHabitacionFavorita" text="Sin datos" styleClass="crm-profile-name"/>
+                            </VBox>
+                            <VBox styleClass="crm-insight">
+                                <Label text="▣ Última estadía" styleClass="crm-kpi-label"/>
+                                <Label fx:id="lblUltimaEstadia" text="Sin datos" wrapText="true"/>
+                            </VBox>
+                            <VBox styleClass="crm-insight">
+                                <Label text="☾ Promedio de noches" styleClass="crm-kpi-label"/>
+                                <Label fx:id="lblPromedioNoches" text="Sin datos" wrapText="true"/>
+                            </VBox>
+                        </VBox>
+                    </HBox>
+                </content>
+            </ScrollPane>
+        </Tab>
+        <Tab text="🛒 Consumos" closable="false">
+            <ScrollPane fitToWidth="true" pannable="true" hbarPolicy="NEVER" vbarPolicy="AS_NEEDED" style="-fx-background-color:transparent;">
+                <content>
+                    <HBox spacing="14" style="-fx-padding:16;">
+                        <VBox styleClass="crm-section" spacing="10" HBox.hgrow="ALWAYS">
+                            <HBox alignment="CENTER_LEFT">
+                                <VBox>
+                                    <Label text="🛒 Consumos y transacciones" styleClass="crm-section-title"/>
+                                    <Label text="Detalle de los consumos registrados del cliente." styleClass="crm-subtitle"/>
+                                </VBox>
+                                <Region HBox.hgrow="ALWAYS"/>
+                                <Button text="⇩ Exportar" styleClass="crm-secondary"/>
+                            </HBox>
+                            <HBox spacing="8">
+                                <VBox styleClass="crm-kpi" HBox.hgrow="ALWAYS">
+                                    <Label text="◎ Consumo total" styleClass="crm-kpi-label"/>
+                                    <Label fx:id="lblConsumoTotal" text="S/ 0.00" styleClass="crm-small-value"/>
+                                    <Label text="Periodo actual" styleClass="crm-kpi-label"/>
+                                </VBox>
+                                <VBox styleClass="crm-kpi" HBox.hgrow="ALWAYS">
+                                    <Label text="▤ Ticket promedio" styleClass="crm-kpi-label"/>
+                                    <Label fx:id="lblTicketPromedio" text="S/ 0.00" styleClass="crm-small-value"/>
+                                    <Label text="Por transacción" styleClass="crm-kpi-label"/>
+                                </VBox>
+                                <VBox styleClass="crm-kpi" HBox.hgrow="ALWAYS">
+                                    <Label text="▣ Consumo por estadía" styleClass="crm-kpi-label"/>
+                                    <Label fx:id="lblConsumoEstancia" text="S/ 0.00" styleClass="crm-small-value"/>
+                                    <Label text="Promedio calculado" styleClass="crm-kpi-label"/>
+                                </VBox>
+                                <VBox styleClass="crm-kpi" HBox.hgrow="ALWAYS">
+                                    <Label text="★ Categoría frecuente" styleClass="crm-kpi-label"/>
+                                    <Label fx:id="lblCategoriaFrecuente" text="Sin datos" styleClass="crm-small-value"/>
+                                </VBox>
+                            </HBox>
+                            <HBox alignment="CENTER_LEFT">
+                                <Label text="Consumos registrados" styleClass="crm-section-title"/>
+                                <Region HBox.hgrow="ALWAYS"/>
+                                <ComboBox fx:id="cmbConsumoPeriodo" promptText="Últimos 12 meses" prefWidth="150"/>
+                                <Button text="⌕ Filtrar" styleClass="crm-secondary"/>
+                            </HBox>
+                            <TableView fx:id="tablaConsumos" prefHeight="300" minHeight="240" maxHeight="330" styleClass="crm-table"/>
+                        </VBox>
+                        <VBox styleClass="crm-section" prefWidth="285" spacing="12">
+                            <Label text="▥ Desglose de consumo" styleClass="crm-section-title"/>
+                            <VBox styleClass="crm-insight">
+                                <Label text="◎ Consumo del período" styleClass="crm-kpi-label"/>
+                                <Label fx:id="lblConsumoPeriodo" text="S/ 0.00" styleClass="crm-small-value"/>
+                            </VBox>
+                            <VBox styleClass="crm-insight">
+                                <Label text="▣ Consumo por estadía (prom.)" styleClass="crm-kpi-label"/>
+                                <Label fx:id="lblResumenConsumoEstancia" text="S/ 0.00" styleClass="crm-small-value"/>
+                            </VBox>
+                            <VBox styleClass="crm-insight">
+                                <Label text="▤ Ticket promedio" styleClass="crm-kpi-label"/>
+                                <Label fx:id="lblResumenTicket" text="S/ 0.00" styleClass="crm-small-value"/>
+                            </VBox>
+                        </VBox>
+                    </HBox>
+                </content>
+            </ScrollPane>
+        </Tab>
+        <Tab text="▱ Seguimiento" closable="false">
+            <ScrollPane fitToWidth="true" pannable="true" hbarPolicy="NEVER" vbarPolicy="AS_NEEDED" style="-fx-background-color:transparent;">
+                <content>
+                    <HBox spacing="12" style="-fx-padding:16;">
+                        <VBox spacing="12" HBox.hgrow="ALWAYS">
+                            <VBox styleClass="crm-section" spacing="8">
+                                <HBox alignment="CENTER_LEFT">
+                                    <Label text="⌘ Línea de tiempo de contactos e interacciones" styleClass="crm-section-title"/>
+                                    <Region HBox.hgrow="ALWAYS"/>
+                                    <ComboBox fx:id="cmbTimelinePeriodo" promptText="Últimos 6 meses" prefWidth="140"/>
+                                </HBox>
+                                <TableView fx:id="tablaTimelineSeguimientos" prefHeight="150" minHeight="130" styleClass="crm-table"/>
+                            </VBox>
+                            <VBox styleClass="crm-section" spacing="8">
+                                <HBox alignment="CENTER_LEFT">
+                                    <Label text="▤ Seguimientos" styleClass="crm-section-title"/>
+                                    <Region HBox.hgrow="ALWAYS"/>
+                                    <Label text="Canal:"/>
+                                    <ComboBox fx:id="cmbSeguimientoCanal" promptText="Todos los canales" prefWidth="125"/>
+                                    <Label text="Estado:"/>
+                                    <ComboBox fx:id="cmbSeguimientoEstado" promptText="Todos los estados" prefWidth="125"/>
+                                </HBox>
+                                <TableView fx:id="tablaSeguimientos" prefHeight="170" minHeight="150" styleClass="crm-table"/>
+                            </VBox>
+                            <VBox styleClass="crm-section" spacing="8">
+                                <HBox alignment="CENTER_LEFT">
+                                    <Label text="▤ Notas del cliente" styleClass="crm-section-title"/>
+                                    <Region HBox.hgrow="ALWAYS"/>
+                                    <Label text="Última actualización desde la base de datos" styleClass="crm-subtitle"/>
+                                </HBox>
+                                <Label text="Los seguimientos y notas registrados se consultan desde la base de datos." wrapText="true"/>
+                            </VBox>
+                        </VBox>
+                        <VBox styleClass="crm-section" prefWidth="300" spacing="10">
+                            <Label text="▢ Registrar nuevo seguimiento" styleClass="crm-section-title"/>
+                            <Label text="Canal *" styleClass="crm-kpi-label"/>
+                            <TextField fx:id="txtCanalSeguimiento" promptText="Teléfono, correo o mensaje"/>
+                            <Label text="Tipo *" styleClass="crm-kpi-label"/>
+                            <TextField fx:id="txtTipoSeguimiento" promptText="Seguimiento o promoción"/>
+                            <Label text="Descripción *" styleClass="crm-kpi-label"/>
+                            <TextArea fx:id="txtDescripcionSeguimiento" promptText="Describe el contacto o la interacción con el cliente..." prefRowCount="5" wrapText="true"/>
+                            <Label text="Próximo seguimiento" styleClass="crm-kpi-label"/>
+                            <DatePicker fx:id="fechaSeguimiento" promptText="Selecciona una fecha"/>
+                            <Button text="▣ Guardar seguimiento" onAction="#agregarSeguimiento" styleClass="crm-primary" maxWidth="Infinity"/>
+                        </VBox>
+                    </HBox>
+                </content>
+            </ScrollPane>
+        </Tab>
+        <Tab text="✪ Fidelización" closable="false">
+            <ScrollPane fitToWidth="true" pannable="true" hbarPolicy="NEVER" vbarPolicy="AS_NEEDED" style="-fx-background-color:transparent;">
+                <content>
+                    <VBox spacing="12" style="-fx-padding:16;">
+                        <HBox spacing="10">
+                            <VBox styleClass="crm-section" prefWidth="230">
+                                <HBox spacing="12" alignment="CENTER_LEFT">
+                                    <Label text="✪" styleClass="crm-icon"/>
+                                    <VBox>
+                                        <Label text="Nivel actual" styleClass="crm-kpi-label"/>
+                                        <Label fx:id="lblNivelFidelizacion" text="Sin nivel" styleClass="crm-loyalty-value"/>
+                                    </VBox>
+                                </HBox>
+                            </VBox>
+                            <VBox styleClass="crm-section" HBox.hgrow="ALWAYS" spacing="7">
+                                <HBox alignment="CENTER_LEFT">
+                                    <Label text="Progreso al siguiente nivel:" styleClass="crm-kpi-label"/>
+                                    <Label fx:id="lblSiguienteNivel" text="—" styleClass="crm-section-title"/>
+                                    <Region HBox.hgrow="ALWAYS"/>
+                                    <Label text="72%" styleClass="crm-loyalty-percent"/>
+                                </HBox>
+                                <ProgressBar fx:id="barraProgresoFidelizacion" progress="0.0" maxWidth="Infinity"/>
+                                <Label fx:id="lblProgresoPuntos" text="0 de 0 puntos" styleClass="crm-subtitle"/>
+                            </VBox>
+                            <VBox styleClass="crm-section" prefWidth="250" spacing="6">
+                                <Label text="Saldo de puntos" styleClass="crm-kpi-label"/>
+                                <Label fx:id="lblSaldoFidelizacion" text="0 pts" styleClass="crm-loyalty-value"/>
+                                <Button text="🎁 Gestionar beneficio" onAction="#gestionarBeneficio" styleClass="crm-primary"/>
+                            </VBox>
+                        </HBox>
+                        <HBox spacing="10" VBox.vgrow="ALWAYS">
+                            <VBox styleClass="crm-section" prefWidth="420" spacing="8" HBox.hgrow="ALWAYS">
+                                <HBox alignment="CENTER_LEFT">
+                                    <Label text="▱ Historial de movimientos de puntos" styleClass="crm-section-title"/>
+                                    <Region HBox.hgrow="ALWAYS"/>
+                                    <Button text="Ver todo ›" styleClass="crm-link-button"/>
+                                </HBox>
+                                <TableView fx:id="tablaMovimientosPuntos" prefHeight="190" minHeight="160" styleClass="crm-table" VBox.vgrow="ALWAYS"/>
+                            </VBox>
+                            <VBox styleClass="crm-section" prefWidth="320" spacing="8" HBox.hgrow="ALWAYS">
+                                <HBox alignment="CENTER_LEFT">
+                                    <Label text="🎁 Beneficios disponibles" styleClass="crm-section-title"/>
+                                    <Region HBox.hgrow="ALWAYS"/>
+                                    <Button text="Ver todos ›" styleClass="crm-link-button"/>
+                                </HBox>
+                                <Label text="Beneficios del nivel actual" styleClass="crm-subtitle"/>
+                                <TableView fx:id="tablaBeneficiosDisponibles" prefHeight="190" minHeight="160" styleClass="crm-table" VBox.vgrow="ALWAYS"/>
+                                <Button text="Gestionar beneficio" onAction="#gestionarBeneficio" styleClass="crm-secondary"/>
+                            </VBox>
+                            <VBox styleClass="crm-section" prefWidth="250" spacing="8">
+                                <HBox alignment="CENTER_LEFT">
+                                    <Label text="✓ Beneficios utilizados" styleClass="crm-section-title"/>
+                                    <Region HBox.hgrow="ALWAYS"/>
+                                    <Button text="Ver historial ›" styleClass="crm-link-button"/>
+                                </HBox>
+                                <Label fx:id="lblBeneficiosUsados" text="0" styleClass="crm-loyalty-value"/>
+                                <Label text="Beneficios en total" styleClass="crm-subtitle"/>
+                                <Separator/>
+                                <Label text="Los canjes registrados aparecen aquí." styleClass="crm-subtitle" wrapText="true"/>
+                            </VBox>
+                        </HBox>
+                        <VBox styleClass="crm-section" spacing="10">
+                            <Label text="▤ Reglas del programa de fidelización" styleClass="crm-section-title"/>
+                            <HBox spacing="18">
+                                <VBox HBox.hgrow="ALWAYS">
+                                    <Label text="Acumulación" styleClass="crm-kpi-label"/>
+                                    <Label text="10 pts por cada S/ 1,000 en estadías y consumos" wrapText="true"/>
+                                </VBox>
+                                <VBox HBox.hgrow="ALWAYS">
+                                    <Label text="Niveles" styleClass="crm-kpi-label"/>
+                                    <Label text="Plata · Oro · Platino"/>
+                                </VBox>
+                                <VBox HBox.hgrow="ALWAYS">
+                                    <Label text="Vigencia de puntos" styleClass="crm-kpi-label"/>
+                                    <Label text="Según la última actividad" wrapText="true"/>
+                                </VBox>
+                                <VBox HBox.hgrow="ALWAYS">
+                                    <Label text="Canje" styleClass="crm-kpi-label"/>
+                                    <Label text="Puntos canjeables por beneficios" wrapText="true"/>
+                                </VBox>
+                            </HBox>
+                        </VBox>
+                    </VBox>
+                </content>
+            </ScrollPane>
+        </Tab>
+    </TabPane>
+    <Label fx:id="lblError" style="-fx-text-fill:#B64832;" wrapText="true"/>
+    <HBox alignment="CENTER_RIGHT" spacing="10">
+        <Button text="Actualizar" onAction="#actualizar" styleClass="crm-secondary"/>
+        <Button text="Cerrar" onAction="#cerrar" styleClass="crm-primary"/>
+    </HBox>
+</VBox>

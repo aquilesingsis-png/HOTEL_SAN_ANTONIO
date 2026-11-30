@@ -3,7 +3,11 @@ package untrm.hotel_san_antonio.controlador.util;
 import untrm.hotel_san_antonio.modelo.seguridad.Permisos;
 
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.Set;
 import javafx.fxml.FXMLLoader;
+import javafx.application.Platform;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.stage.Modality;
@@ -19,9 +23,30 @@ public class Navegacion {
     private static final String EN_CONSTRUCCION = "/untrm/hotel_san_antonio/vista/principal/en_construccion.fxml";
     private static Stage stagePrincipal;
     private static javafx.scene.layout.Pane centro;
+    private static final Set<Stage> ventanasAbiertas = new LinkedHashSet<>();
 
     public static void setStagePrincipal(Stage stage) {
         stagePrincipal = stage;
+        stage.setOnCloseRequest(evento -> {
+            cerrarVentanasSecundarias();
+            Platform.exit();
+        });
+    }
+
+    /** Registra ventanas hijas para que nunca queden abiertas al cerrar la principal. */
+    private static void registrarVentana(Stage ventana) {
+        ventanasAbiertas.add(ventana);
+        ventana.setOnHidden(evento -> ventanasAbiertas.remove(ventana));
+    }
+
+    /** Cierra una copia estable porque algunas ventanas se eliminan del registro al ocultarse. */
+    private static void cerrarVentanasSecundarias() {
+        for (Stage ventana : new ArrayList<>(ventanasAbiertas)) {
+            if (ventana != stagePrincipal && ventana.isShowing()) {
+                ventana.close();
+            }
+        }
+        ventanasAbiertas.clear();
     }
 
     /**
@@ -92,6 +117,7 @@ public class Navegacion {
         Scene escena = new Scene(raiz, ancho, alto);
         aplicarCss(escena);
         modal.setScene(escena);
+        registrarVentana(modal);
         modal.showAndWait();
     }
 
@@ -106,6 +132,7 @@ public class Navegacion {
         Scene escena = new Scene(raiz);
         aplicarCss(escena);
         modal.setScene(escena);
+        registrarVentana(modal);
         modal.showAndWait();
     }
 
@@ -129,6 +156,7 @@ public class Navegacion {
             ventana.setX(pantalla.getMinX() + (pantalla.getWidth() - anchoInicial) / 2);
             ventana.setY(pantalla.getMinY() + (pantalla.getHeight() - altoInicial) / 2);
         }
+        registrarVentana(ventana);
         ventana.show();
         ventana.toFront();
     }
@@ -155,6 +183,7 @@ public class Navegacion {
             ventana.setX(pantalla.getMinX() + (pantalla.getWidth() - anchoInicial) / 2);
             ventana.setY(pantalla.getMinY() + (pantalla.getHeight() - altoInicial) / 2);
         }
+        registrarVentana(ventana);
         ventana.show();
         ventana.toFront();
     }

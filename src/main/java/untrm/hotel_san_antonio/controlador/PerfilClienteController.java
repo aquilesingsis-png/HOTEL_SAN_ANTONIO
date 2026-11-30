@@ -8,7 +8,7 @@ import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.DatePicker;
-import javafx.scene.control.ScrollPane;
+import javafx.scene.layout.VBox;
 import javafx.scene.control.TabPane;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.ButtonType;
@@ -32,7 +32,7 @@ import untrm.hotel_san_antonio.modelo.servicio.HuespedService;
 import untrm.hotel_san_antonio.modelo.servicio.BeneficioService;
 
 public class PerfilClienteController {
-    @FXML private ScrollPane root;
+    @FXML private VBox root;
     @FXML private TabPane tabsPerfil;
     @FXML private Label lblCliente, lblEstado, lblCanal, lblConsentimiento, lblPuntos, lblError;
     @FXML private Label lblNombre, lblDocumento, lblTelefono, lblEmail, lblEstadias, lblNoches, lblGasto, lblNivel, lblSegmento;
@@ -65,21 +65,12 @@ public class PerfilClienteController {
     @FXML public void initialize() {
         if (root != null) {
             Runnable responsive = () -> {
-                boolean compacto = root.getViewportBounds().getWidth() > 0 && root.getViewportBounds().getWidth() < 1120;
+                boolean compacto = root.getWidth() > 0 && root.getWidth() < 1120;
                 root.getStyleClass().removeAll("crm-compact", "crm-wide");
                 root.getStyleClass().add(compacto ? "crm-compact" : "crm-wide");
             };
-            root.viewportBoundsProperty().addListener((obs, antes, ahora) -> responsive.run());
             root.widthProperty().addListener((obs, antes, ahora) -> responsive.run());
             javafx.application.Platform.runLater(responsive);
-            if (tabsPerfil != null) {
-                root.hvalueProperty().addListener((obs, antes, ahora) -> {
-                    if (ahora.doubleValue() != 0) javafx.application.Platform.runLater(() -> root.setHvalue(0));
-                });
-                tabsPerfil.getSelectionModel().selectedItemProperty().addListener((obs, antes, ahora) -> {
-                    if (ahora != null) javafx.application.Platform.runLater(() -> { root.setVvalue(0); root.setHvalue(0); });
-                });
-            }
         }
 
         if (tablaEstancias != null) tablaEstancias.setPrefHeight(220);
