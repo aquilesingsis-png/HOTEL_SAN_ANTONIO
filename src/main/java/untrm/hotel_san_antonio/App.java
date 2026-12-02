@@ -6,8 +6,14 @@ import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
-import untrm.hotel_san_antonio.util.Navegacion;
-import untrm.hotel_san_antonio.util.EstiloBotones;
+import untrm.hotel_san_antonio.modelo.Usuario;
+import untrm.hotel_san_antonio.modelo.conexion.ConexionBD;
+import untrm.hotel_san_antonio.modelo.servicio.UsuarioService;
+import untrm.hotel_san_antonio.controlador.util.Navegacion;
+import untrm.hotel_san_antonio.modelo.util.Registro;
+import untrm.hotel_san_antonio.modelo.seguridad.SesionActual;
+import untrm.hotel_san_antonio.controlador.util.EstiloGlobal;
+import untrm.hotel_san_antonio.controlador.ConfiguracionConexionDialog;
 
 /**
  * Clase principal - arranca JavaFX y carga el Login.
@@ -24,16 +30,20 @@ public class App extends Application {
     public void start(Stage stage) throws Exception {
         Navegacion.setStagePrincipal(stage);
 
-        Parent raiz = FXMLLoader.load(getClass().getResource("/untrm/hotel_san_antonio/fxml/login/login.fxml"));
+        if (!ConexionBD.configuracionExternaValida()
+                && !ConfiguracionConexionDialog.mostrar(stage)) {
+            stage.close();
+            return;
+        }
+
+        Parent raiz = FXMLLoader.load(getClass().getResource("/untrm/hotel_san_antonio/vista/login/login.fxml"));
 
         var pantalla = Screen.getPrimary().getVisualBounds();
         double ancho = Math.max(1024, pantalla.getWidth() * 0.75);
         double alto = Math.max(700, pantalla.getHeight() * 0.80);
 
         Scene escena = new Scene(raiz, ancho, alto);
-        escena.getStylesheets().add(getClass().getResource(
-                "/untrm/hotel_san_antonio/fxml/app.css").toExternalForm());
-        EstiloBotones.instalar(escena);
+        EstiloGlobal.instalar(escena);
         stage.setScene(escena);
         stage.setMinWidth(1024);
         stage.setMinHeight(650);
@@ -42,7 +52,22 @@ public class App extends Application {
         stage.show();
     }
 
+    /** Si se cierra la ventana con la sesión abierta, queda anotado el cierre de sesión; luego se liberan las conexiones. */
+    @Override
+    public void stop() {
+        try {
+            Usuario activo = SesionActual.getUsuario();
+            if (activo != null) {
+                SesionActual.cerrar();
+                new UsuarioService().registrarCierreSesion(activo.getIdUsuario());
+            }
+        } finally {
+            ConexionBD.cerrar();
+        }
+    }
+
     public static void main(String[] args) {
+        Registro.iniciar();
         launch(args);
     }
 }

@@ -1,0 +1,92 @@
+.crm-root { -fx-background-color: #fbfaf8; -fx-font-family: 'Segoe UI'; -fx-text-fill: #2c2118; }
+.crm-title { -fx-font-size: 27px; -fx-font-weight: bold; -fx-text-fill: #2f1809; }
+.crm-subtitle { -fx-font-size: 14px; -fx-text-fill: #75695e; }
+.crm-section { -fx-background-color: white; -fx-border-color: #e7ddd0; -fx-border-radius: 12px; -fx-background-radius: 12px; -fx-padding: 18px; }
+.crm-section-title { -fx-font-size: 19px; -fx-font-weight: bold; -fx-text-fill: #3b210f; }
+.crm-kpi { -fx-background-color: #fffaf1; -fx-border-color: #eadbc5; -fx-border-radius: 12px; -fx-background-radius: 12px; -fx-padding: 14px; }
+.crm-kpi-label { -fx-font-size: 12px; -fx-text-fill: #665a50; }
+.crm-kpi-value { -fx-font-size: 26px; -fx-font-weight: bold; -fx-text-fill: #3b210f; }
+.crm-icon { -fx-background-color: #f5e6c8; -fx-background-radius: 12px; -fx-padding: 10px; -fx-font-size: 22px; -fx-text-fill: #a87425; }
+.crm-primary { -fx-background-color: #b8862d; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 7px; -fx-padding: 10px 17px; -fx-cursor: hand; }
+.crm-secondary { -fx-background-color: white; -fx-text-fill: #5a3516; -fx-border-color: #cba66b; -fx-border-radius: 7px; -fx-background-radius: 7px; -fx-padding: 9px 15px; -fx-cursor: hand; }
+.crm-table { -fx-background-color: white; -fx-border-color: #e7ddd0; -fx-border-radius: 9px; -fx-background-radius: 9px; }
+.crm-table .column-header-background { -fx-background-color: #f7efe2; }
+.crm-table .column-header, .crm-table .filler { -fx-background-color: #f7efe2; -fx-border-color: transparent; }
+.crm-table .column-header .label { -fx-text-fill: #4a3524; -fx-font-weight: bold; }
+.crm-table .table-cell { -fx-text-fill:#2f1809; }
+.crm-table .table-row-cell:hover { -fx-background-color:#fff4df; }
+.crm-table .table-row-cell:selected { -fx-background-color:#b8862d; -fx-text-fill:white; }
+.crm-table .table-row-cell:selected .table-cell { -fx-text-fill:white; -fx-font-weight:bold; }
+.crm-levels-table .table-cell { -fx-padding:3px 6px; -fx-font-size:12px; }
+.crm-levels-side .crm-section-title { -fx-font-size:15px; }
+.crm-root.crm-compact { -fx-font-size:12px; }
+.crm-root.crm-compact .crm-title { -fx-font-size:21px; }
+.crm-root.crm-compact .crm-subtitle { -fx-font-size:11px; }
+.crm-root.crm-compact .crm-section-title { -fx-font-size:15px; }
+.crm-root.crm-compact .crm-kpi { -fx-padding:8px; }
+.crm-root.crm-compact .crm-kpi-value { -fx-font-size:19px; }
+.crm-root.crm-compact .crm-tabs .tab { -fx-padding:6px 10px; }
+.crm-root.crm-compact .crm-tabs .tab-label { -fx-font-size:12px; }
+.crm-root.crm-wide .crm-title { -fx-font-size:29px; }
+.crm-root.crm-wide .crm-section-title { -fx-font-size:20px; }
+.crm-section .table-view { -fx-border-color:#e7ddd0; }
+.crm-rules-table .table-row-cell { -fx-cell-size:34px; -fx-pref-height:34px; }
+.crm-stat-row { -fx-background-color:#fffaf1; -fx-background-radius:8px; -fx-padding:8px; -fx-alignment:center-left; }
+.crm-stat-header { -fx-background-color:#f7efe2; -fx-padding:6px 8px; -fx-alignment:center-left; }
+.crm-stat-row > .label:nth-child(3), .crm-stat-row > .label:nth-child(4), .crm-stat-header > .label:nth-child(2), .crm-stat-header > .label:nth-child(3) { -fx-min-width:90px; -fx-alignment:center-right; }
+.crm-tabs .tab-header-background { -fx-background-color: transparent; }
+.crm-tabs .tab { -fx-background-color: #f8f5f0; -fx-border-color: #e7ddd0; -fx-border-radius: 8px 8px 0 0; -fx-background-radius: 8px 8px 0 0; -fx-padding: 8px 18px; }
+.crm-tabs .tab:selected { -fx-background-color: #b8862d; -fx-focus-color: transparent; -fx-faint-focus-color: transparent; }
+.crm-tabs .tab:focused, .crm-tabs .tab:selected:focused { -fx-focus-color: transparent; -fx-faint-focus-color: transparent; }
+.crm-tabs .tab .focus-indicator { -fx-border-color: transparent; -fx-border-width: 0; }
+.crm-tabs .tab:selected .tab-label { -fx-text-fill: white; -fx-font-weight: bold; }
+.crm-tabs .tab-label { -fx-text-fill: #3b210f; -fx-font-size: 14px; }
+.crm-tabs .tab-content-area { -fx-border-color: #e7ddd0; -fx-background-color: white; }
+.crm-back { -fx-background-color:#f5e6c8; -fx-background-radius:10px; -fx-border-color:transparent; -fx-padding:7px 11px; -fx-font-size:18px; -fx-text-fill:#a87425; -fx-cursor:hand; }
+.crm-back:hover { -fx-background-color:#efdbb5; }
+.crm-breadcrumb { -fx-font-size:12px; -fx-text-fill:#8d7968; }
+.crm-profile-card { -fx-background-color:white; -fx-border-color:#e7ddd0; -fx-border-radius:14px; -fx-background-radius:14px; -fx-padding:12px 14px; -fx-spacing:10px; }
+.crm-profile-card > .label { -fx-min-width:0; }
+.crm-profile-card > .vbox { -fx-min-width:0; }
+.crm-profile-card .crm-avatar { -fx-background-color:#f0e0c4; -fx-background-radius:50px; -fx-padding:12px; -fx-font-size:22px; -fx-text-fill:#a87425; }
+.crm-profile-card .crm-profile-name { -fx-font-size:20px; -fx-font-weight:bold; -fx-text-fill:#2f1809; }
+.crm-profile-card .crm-kpi { -fx-padding:9px 10px; -fx-min-width:70px; }
+.crm-profile-card .crm-kpi-label { -fx-font-size:10px; }
+.crm-profile-card .crm-kpi-value { -fx-font-size:20px; }
+.crm-profile-name { -fx-font-size:25px; -fx-font-weight:bold; -fx-text-fill:#2f1809; }
+.crm-badge { -fx-background-color:#f6e2ad; -fx-background-radius:14px; -fx-padding:5px 12px; -fx-font-weight:bold; -fx-text-fill:#6b4214; }
+.crm-insight { -fx-background-color:#fffaf1; -fx-border-color:#eadbc5; -fx-border-radius:10px; -fx-background-radius:10px; -fx-padding:12px; }
+.crm-small-value { -fx-font-size:18px; -fx-font-weight:bold; -fx-text-fill:#3b210f; }
+.crm-loyalty-value { -fx-font-size:26px; -fx-font-weight:bold; -fx-text-fill:#3b210f; }
+.crm-loyalty-percent { -fx-font-size:16px; -fx-font-weight:bold; -fx-text-fill:#5a3516; }
+.crm-link-button { -fx-background-color:transparent; -fx-text-fill:#a66d16; -fx-font-weight:bold; -fx-padding:2px 4px; -fx-cursor:hand; }
+.crm-table-action { -fx-background-color:#fffaf1; -fx-border-color:#dfc9a7; -fx-border-radius:6px; -fx-background-radius:6px; -fx-padding:4px 7px; -fx-text-fill:#70400f; -fx-font-size:14px; -fx-cursor:hand; }
+.crm-table-action:hover { -fx-background-color:#f4e1bd; }
+.crm-section .text-field, .crm-section .text-area, .crm-section .date-picker, .crm-section .combo-box { -fx-background-color:#fffdfa; -fx-border-color:#dfd1bf; -fx-border-radius:7px; -fx-background-radius:7px; -fx-padding:8px; }
+.crm-section .text-area { -fx-padding:5px; }
+.crm-section .text-area .content { -fx-background-color:#fffdfa; -fx-background-radius:7px; }
+.crm-section .progress-bar { -fx-pref-height:10px; }
+.crm-section .progress-bar > .track { -fx-background-color:#eadfce; -fx-background-radius:8px; }
+.crm-section .progress-bar > .bar { -fx-background-color:#b8862d; -fx-background-radius:8px; }
+.scroll-pane { -fx-background-color:#fbfaf8; }
+.scroll-pane > .viewport { -fx-background-color:#fbfaf8; }
+
+/* Perfil del cliente: adaptación proporcional al ancho disponible */
+.crm-root.crm-compact .crm-profile-card { -fx-padding:8px 10px; -fx-spacing:6px; }
+.crm-root.crm-compact .crm-profile-card .crm-avatar { -fx-padding:8px; -fx-font-size:18px; }
+.crm-root.crm-compact .crm-profile-card .crm-profile-name { -fx-font-size:16px; }
+.crm-root.crm-compact .crm-profile-card .crm-kpi { -fx-pref-width:78px; -fx-min-width:58px; -fx-padding:6px; }
+.crm-root.crm-compact .crm-profile-card .crm-kpi-label { -fx-font-size:9px; }
+.crm-root.crm-compact .crm-profile-card .crm-kpi-value { -fx-font-size:16px; }
+.crm-root.crm-compact .crm-section { -fx-padding:10px; }
+.crm-root.crm-compact .crm-section-title { -fx-font-size:15px; }
+.crm-root.crm-compact .crm-subtitle { -fx-font-size:11px; }
+.crm-root.crm-compact .crm-tabs .tab { -fx-padding:6px 10px; }
+.crm-root.crm-compact .crm-tabs .tab-label { -fx-font-size:12px; }
+.crm-root.crm-compact .crm-kpi { -fx-padding:8px; }
+.crm-root.crm-compact .crm-kpi-value { -fx-font-size:19px; }
+.crm-root.crm-compact .crm-insight { -fx-padding:8px; }
+.crm-root.crm-compact .crm-table .table-cell { -fx-font-size:11px; -fx-padding:3px 4px; }
+.crm-root.crm-wide .crm-profile-card { -fx-spacing:12px; }
+.status-ok { -fx-background-color:#d9f3d0; -fx-background-radius:14px; -fx-padding:6px 12px; -fx-text-fill:#28752b; -fx-font-weight:bold; }
+.status-warn { -fx-background-color:#f6e2ad; -fx-background-radius:14px; -fx-padding:6px 12px; -fx-text-fill:#6b4214; -fx-font-weight:bold; }

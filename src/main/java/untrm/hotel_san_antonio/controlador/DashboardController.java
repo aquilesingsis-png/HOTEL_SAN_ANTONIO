@@ -4,29 +4,21 @@ import java.io.IOException;
 import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.time.format.TextStyle;
 import java.util.Locale;
-import java.util.Map;
 
-import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 
 import javafx.scene.Node;
-import javafx.scene.chart.AreaChart;
-import javafx.scene.chart.CategoryAxis;
-import javafx.scene.chart.NumberAxis;
 import javafx.scene.chart.PieChart;
-import javafx.scene.chart.XYChart;
-import javafx.scene.paint.Color;
 
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TableColumn;
-import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
-import javafx.scene.control.TextField;
+import javafx.scene.control.Tooltip;
 
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
@@ -35,11 +27,15 @@ import javafx.scene.layout.VBox;
 
 import untrm.hotel_san_antonio.modelo.Habitacion;
 import untrm.hotel_san_antonio.modelo.Reserva;
-import untrm.hotel_san_antonio.servicio.DashboardService;
-import untrm.hotel_san_antonio.util.Alertas;
-import untrm.hotel_san_antonio.util.EstiloUtil;
-import untrm.hotel_san_antonio.util.Navegacion;
-import untrm.hotel_san_antonio.util.SesionActual;
+import untrm.hotel_san_antonio.modelo.TipoCambio;
+import untrm.hotel_san_antonio.modelo.servicio.DecolectaTipoCambioService;
+import untrm.hotel_san_antonio.modelo.servicio.DashboardService;
+import untrm.hotel_san_antonio.controlador.util.Alertas;
+import untrm.hotel_san_antonio.controlador.util.EstiloUtil;
+import untrm.hotel_san_antonio.controlador.util.GraficosInicio;
+import untrm.hotel_san_antonio.controlador.util.Navegacion;
+import untrm.hotel_san_antonio.modelo.seguridad.SesionActual;
+import untrm.hotel_san_antonio.modelo.util.Registro;
 
 public class DashboardController {
 
@@ -61,9 +57,6 @@ public class DashboardController {
 
     @FXML
     private VBox placeholderView;
-
-    @FXML
-    private TextField txtBuscar;
 
     @FXML
     private StackPane contenedorGraficoIngresos;
@@ -152,6 +145,29 @@ public class DashboardController {
     @FXML
     private VBox listaAlertas;
 
+    // Tarjetas que cambian según el rol y el widget del tipo de cambio
+    @FXML private VBox tarjetaSemana;
+    @FXML private VBox tarjetaDistribucion;
+    @FXML private VBox tarjetaHoras;
+    @FXML private Label lblTituloHoras;
+    @FXML private Label lblSubtituloHoras;
+    @FXML private Label lblPeriodoOcupacion;
+    @FXML private Label lblSubOcupacion;
+    @FXML private javafx.scene.control.MenuButton mbOcupacion;
+    @FXML private javafx.scene.control.MenuButton mbHoras;
+    @FXML private javafx.scene.control.MenuButton mbIngresos;
+    // periodo (en días) que el administrador eligió en cada gráfico; 1 = hoy
+    private int diasOcupacion = 1;
+    private int diasHoras = 30;
+    private int diasIngresos = 7;
+    private DashboardService.Resumen resumen;
+    @FXML private StackPane contenedorGraficoHoras;
+    @FXML private Label lblTipoCambio;
+    @FXML private Label lblTipoCambioFecha;
+
+    @FXML private HBox cajaTipoCambio;
+    private static final String RUTA_CONVERSOR = "/untrm/hotel_san_antonio/vista/dashboard/conversor_dolar.fxml";
+
     @FXML
     private ScrollPane scrollDashboard;
 
@@ -189,12 +205,6 @@ public class DashboardController {
     private TableColumn<Habitacion, String> colMantEstado;
 
     // Colores de las filas de las mini-tablas (antes en estilos.css, ".mini-table .table-row-cell").
-    private static final String FILA_MINI_NORMAL =
-            "-fx-background-color: #FFFFFF; -fx-border-color: transparent transparent #F0ECE2 transparent;";
-    private static final String FILA_MINI_IMPAR =
-            "-fx-background-color: #FBF9F5; -fx-border-color: transparent transparent #F0ECE2 transparent;";
-    private static final String FILA_MINI_SELECCIONADA =
-            "-fx-background-color: #704313; -fx-text-background-color: white;";
 
     private final DashboardService dashboardService = new DashboardService();
 
@@ -203,8 +213,32 @@ public class DashboardController {
     // INICIALIZACIÓN
     // =========================================================
 
+    private javafx.animation.Timeline reloj;
+
+    /** La fecha y la hora del Inicio se actualizan solas (cada segundo) mientras la pantalla está abierta. */
+    private void iniciarReloj() {
+        if (lblFecha == null || lblHora == null) return;
+        DateTimeFormatter formatoFecha = DateTimeFormatter.ofPattern("EEEE, dd 'de' MMMM 'de' yyyy", Locale.of("es", "ES"));
+        DateTimeFormatter formatoHora = DateTimeFormatter.ofPattern("hh:mm a", Locale.of("es", "ES"));
+        Runnable poner = () -> {
+            LocalDateTime ahora = LocalDateTime.now();
+            String fecha = ahora.format(formatoFecha);
+            lblFecha.setText("Hoy es " + fecha.substring(0, 1).toUpperCase() + fecha.substring(1));
+            lblHora.setText(ahora.format(formatoHora));
+        };
+        poner.run();
+        reloj = new javafx.animation.Timeline(new javafx.animation.KeyFrame(javafx.util.Duration.seconds(1), e -> poner.run()));
+        reloj.setCycleCount(javafx.animation.Animation.INDEFINITE);
+        reloj.play();
+        // al cambiar de pantalla el reloj se detiene; si el Inicio vuelve a mostrarse, sigue
+        lblHora.sceneProperty().addListener((o, antes, ahora) -> {
+            if (ahora == null) reloj.stop(); else reloj.play();
+        });
+    }
+
     @FXML
     public void initialize() {
+        iniciarReloj();
 
         // Saludo segun el rol de quien inicio sesion (no siempre es el Administrador)
         if (lblSaludo != null) {
@@ -218,7 +252,7 @@ public class DashboardController {
             DateTimeFormatter formato =
                     DateTimeFormatter.ofPattern(
                             "EEEE, dd 'de' MMMM 'de' yyyy",
-                            new Locale("es", "ES")
+                            Locale.of("es", "ES")
                     );
 
             String fecha = LocalDate.now()
@@ -241,11 +275,13 @@ public class DashboardController {
             });
         }
 
+        configurarSegunRol();
+        cargarTipoCambio();
         configurarColumnas();
 
         // Estilo de las mini-tablas (encabezado y filas), antes resuelto por ".mini-table" en el .css
-        estilizarMiniTabla(tablaLlegadas);
-        estilizarMiniTabla(tablaMantenimiento);
+        GraficosInicio.estilizarMiniTabla(tablaLlegadas);
+        GraficosInicio.estilizarMiniTabla(tablaMantenimiento);
 
         cargarDatos();
 
@@ -288,18 +324,8 @@ public class DashboardController {
         lblVentasTiendaCantidad.setText(r.ventasTiendaHoyCantidad
                 + (r.ventasTiendaHoyCantidad == 1 ? " venta realizada" : " ventas realizadas"));
 
-        lblPorcentajeOcupacion.setText(r.getPorcentajeOcupacion() + "%");
-        lblLeyOcupadas.setText(String.valueOf(r.ocupadas));
-        lblLeyDisponibles.setText(String.valueOf(r.disponibles));
-        lblLeyLimpieza.setText(String.valueOf(r.limpieza));
-        lblLeyMantenimiento.setText(String.valueOf(r.mantenimiento));
-        chartOcupacion.setData(javafx.collections.FXCollections.observableArrayList(
-                new PieChart.Data("Ocupadas", Math.max(r.ocupadas, 0.0001)),
-                new PieChart.Data("Disponibles", Math.max(r.disponibles, 0.0001)),
-                new PieChart.Data("Limpieza", Math.max(r.limpieza, 0.0001)),
-                new PieChart.Data("Mantenimiento", Math.max(r.mantenimiento, 0.0001))
-        ));
-        colorearRodajas(chartOcupacion, "#8A5A1E", "#D8C39A", "#D9A53B", "#B3ACA2");
+        resumen = r;
+        mostrarOcupacion(r);
 
         BigDecimal ingresosHoy = r.getIngresosHoy();
         int porcentajeHabitaciones = porcentaje(r.ingresosHabitacionesHoy, ingresosHoy);
@@ -314,14 +340,99 @@ public class DashboardController {
                 new PieChart.Data("Habitaciones", r.ingresosHabitacionesHoy.doubleValue() + 0.0001),
                 new PieChart.Data("Tienda", r.ingresosTiendaHoy.doubleValue() + 0.0001)
         ));
-        colorearRodajas(chartDistribucion, "#8A5A1E", "#D9A53B");
+        GraficosInicio.colorearRodajas(chartDistribucion, "#8A5A1E", "#D9A53B");
 
-        crearGraficoIngresos(r.ingresosUltimaSemana);
+        contenedorGraficoIngresos.getChildren().setAll(GraficosInicio.graficoIngresos(r.ingresosUltimaSemana));
+        contenedorGraficoHoras.getChildren().setAll(GraficosInicio.graficoHoras(r.movimientoPorHora, SesionActual.esAdministrador()));
+        if (SesionActual.esAdministrador()) {
+            // respeta el periodo que el administrador eligió en cada gráfico
+            actualizarHoras();
+            actualizarIngresos();
+        }
 
         tablaLlegadas.getItems().setAll(r.llegadasHoy);
         tablaMantenimiento.getItems().setAll(r.enMantenimiento);
 
         poblarAlertas(r);
+    }
+
+    /** Ocupación del hotel: hoy muestra el estado actual de las habitaciones; en 7 o 30 días, el promedio de ocupadas. */
+    private void mostrarOcupacion(DashboardService.Resumen r) {
+        if (diasOcupacion <= 1) {
+            lblSubOcupacion.setText("Ocupación actual");
+            lblPorcentajeOcupacion.setText(r.getPorcentajeOcupacion() + "%");
+            lblLeyOcupadas.setText(String.valueOf(r.ocupadas));
+            lblLeyDisponibles.setText(String.valueOf(r.disponibles));
+            lblLeyLimpieza.setText(String.valueOf(r.limpieza));
+            lblLeyMantenimiento.setText(String.valueOf(r.mantenimiento));
+            chartOcupacion.setData(javafx.collections.FXCollections.observableArrayList(
+                    new PieChart.Data("Ocupadas", Math.max(r.ocupadas, 0.0001)),
+                    new PieChart.Data("Disponibles", Math.max(r.disponibles, 0.0001)),
+                    new PieChart.Data("Limpieza", Math.max(r.limpieza, 0.0001)),
+                    new PieChart.Data("Mantenimiento", Math.max(r.mantenimiento, 0.0001))
+            ));
+            GraficosInicio.colorearRodajas(chartOcupacion, "#8A5A1E", "#D8C39A", "#D9A53B", "#B3ACA2");
+            return;
+        }
+        double promedio;
+        try {
+            promedio = dashboardService.ocupadasPromedio(diasOcupacion);
+        } catch (SQLException e) {
+            Alertas.mostrarError("Error de base de datos", "No se pudo calcular la ocupación.\n\n" + e.getMessage());
+            return;
+        }
+        double libres = Math.max(0, r.totalHabitaciones - promedio);
+        int porcentaje = r.totalHabitaciones == 0 ? 0 : (int) Math.round(promedio * 100.0 / r.totalHabitaciones);
+        lblSubOcupacion.setText("Ocupación promedio");
+        lblPorcentajeOcupacion.setText(porcentaje + "%");
+        lblLeyOcupadas.setText(String.format(Locale.US, "%.1f", promedio));
+        lblLeyDisponibles.setText(String.format(Locale.US, "%.1f", libres));
+        lblLeyLimpieza.setText("—");
+        lblLeyMantenimiento.setText("—");
+        chartOcupacion.setData(javafx.collections.FXCollections.observableArrayList(
+                new PieChart.Data("Ocupadas", Math.max(promedio, 0.0001)),
+                new PieChart.Data("Disponibles", Math.max(libres, 0.0001))
+        ));
+        GraficosInicio.colorearRodajas(chartOcupacion, "#8A5A1E", "#D8C39A");
+    }
+
+    private void actualizarOcupacion() {
+        if (resumen != null) mostrarOcupacion(resumen);
+    }
+
+    private void actualizarHoras() {
+        try {
+            contenedorGraficoHoras.getChildren().setAll(GraficosInicio.graficoHoras(dashboardService.movimientoPorHora(diasHoras), SesionActual.esAdministrador()));
+        } catch (SQLException e) {
+            Alertas.mostrarError("Error de base de datos", "No se pudo cargar el movimiento por hora.\n\n" + e.getMessage());
+        }
+    }
+
+    private void actualizarIngresos() {
+        try {
+            contenedorGraficoIngresos.getChildren().setAll(GraficosInicio.graficoIngresos(dashboardService.ingresosPorDia(diasIngresos)));
+        } catch (SQLException e) {
+            Alertas.mostrarError("Error de base de datos", "No se pudieron cargar los ingresos.\n\n" + e.getMessage());
+        }
+    }
+
+    private static String etiquetaPeriodo(int dias) {
+        return dias == 1 ? "Hoy" : dias + " días";
+    }
+
+    /** Convierte la etiqueta del gráfico en un menú desplegable con los periodos que se pueden elegir. */
+    private void armarPeriodo(javafx.scene.control.MenuButton boton, int[] opciones, int inicial,
+                              java.util.function.IntConsumer alElegir) {
+        boton.setText(etiquetaPeriodo(inicial));
+        boton.getItems().clear();
+        for (int dias : opciones) {
+            javafx.scene.control.MenuItem opcion = new javafx.scene.control.MenuItem(etiquetaPeriodo(dias));
+            opcion.setOnAction(e -> {
+                boton.setText(etiquetaPeriodo(dias));
+                alElegir.accept(dias);
+            });
+            boton.getItems().add(opcion);
+        }
     }
 
     private String formatoMoneda(BigDecimal monto) {
@@ -353,23 +464,6 @@ public class DashboardController {
         lbl.setStyle("-fx-text-fill: " + color + "; -fx-font-size: 10.5px; -fx-font-weight: bold; -fx-padding: 8 10 0 0;");
     }
 
-    /**
-     * Colorea, en orden, las "rodajas" de un donut (PieChart). Un Chart es un Region, no un
-     * Control (no tiene "piel" que avisar cuando esta lista): sus rodajas recien existen despues
-     * del primer paso de layout, por eso hace falta esperar un par de pulsos con Platform.runLater.
-     */
-    private void colorearRodajas(PieChart chart, String... colores) {
-        Platform.runLater(() -> Platform.runLater(() -> {
-            java.util.List<PieChart.Data> datos = chart.getData();
-            for (int i = 0; i < datos.size() && i < colores.length; i++) {
-                Node rodaja = datos.get(i).getNode();
-                if (rodaja != null) {
-                    rodaja.setStyle("-fx-pie-color: " + colores[i] + ";");
-                }
-            }
-        }));
-    }
-
 
     // =========================================================
     // ALERTAS Y PENDIENTES
@@ -379,19 +473,56 @@ public class DashboardController {
 
         listaAlertas.getChildren().clear();
 
-        if (r.pendientesConfirmar > 0) {
-            listaAlertas.getChildren().add(crearAlerta("#E3A12F",
-                    r.pendientesConfirmar + (r.pendientesConfirmar == 1
-                            ? " reserva pendiente de confirmar" : " reservas pendientes de confirmar")));
+        if (SesionActual.esAdministrador()) {
+            // Lo que le toca vigilar al administrador
+            if (r.productosAgotados > 0) {
+                listaAlertas.getChildren().add(crearAlerta("#D9433A",
+                        plural(r.productosAgotados, "producto agotado", "productos agotados")));
+            }
+            if (r.productosStockBajo > 0) {
+                listaAlertas.getChildren().add(crearAlerta("#E3A12F",
+                        plural(r.productosStockBajo, "producto con stock bajo", "productos con stock bajo")));
+            }
+            if (r.cuentasBloqueadas > 0) {
+                listaAlertas.getChildren().add(crearAlerta("#D9433A",
+                        plural(r.cuentasBloqueadas, "cuenta bloqueada por intentos", "cuentas bloqueadas por intentos")));
+            }
+            if (r.diasSinRespaldo < 0) {
+                listaAlertas.getChildren().add(crearAlerta("#D9433A", "Todavía no se hizo un respaldo de la base"));
+            } else if (r.diasSinRespaldo > 0) {
+                listaAlertas.getChildren().add(crearAlerta("#E3A12F",
+                        "Hace " + r.diasSinRespaldo + " días sin respaldo de la base"));
+            }
+        } else {
+            // Lo que le toca atender a Recepción hoy
+            long sinCheckin = r.llegadasHoy.stream().filter(l -> "CONFIRMADA".equals(l.getEstado())).count();
+            if (sinCheckin > 0) {
+                listaAlertas.getChildren().add(crearAlerta("#E3A12F",
+                        plural((int) sinCheckin, "llegada de hoy sin check-in", "llegadas de hoy sin check-in")));
+            }
+            if (!r.salidasHoy.isEmpty()) {
+                listaAlertas.getChildren().add(crearAlerta("#6A9BD1",
+                        plural(r.salidasHoy.size(), "salida de hoy", "salidas de hoy")
+                                + ": " + String.join(", ", r.salidasHoy)));
+            }
+        }
+        if (!r.estadiasVencidas.isEmpty()) {
+            listaAlertas.getChildren().add(crearAlerta("#D9433A",
+                    plural(r.estadiasVencidas.size(), "estadía vencida", "estadías vencidas")
+                            + ": hab. " + String.join(", ", r.estadiasVencidas)));
+        }
+        if (r.diasSinRegistrar > 0 && r.registroAbierto) {
+            listaAlertas.getChildren().add(crearAlerta("#E3A12F", plural(r.diasSinRegistrar,
+                    "día sin registrar (abra «Registro de días pasados»)",
+                    "días sin registrar (abra «Registro de días pasados»)")));
         }
         if (r.mantenimiento > 0) {
             listaAlertas.getChildren().add(crearAlerta("#B3ACA2",
-                    r.mantenimiento + (r.mantenimiento == 1
-                            ? " habitación en mantenimiento" : " habitaciones en mantenimiento")));
+                    plural(r.mantenimiento, "habitación en mantenimiento", "habitaciones en mantenimiento")));
         }
         if (r.limpieza > 0) {
             listaAlertas.getChildren().add(crearAlerta("#D9A53B",
-                    r.limpieza + (r.limpieza == 1 ? " habitación en limpieza" : " habitaciones en limpieza")));
+                    plural(r.limpieza, "habitación en limpieza", "habitaciones en limpieza")));
         }
         if (listaAlertas.getChildren().isEmpty()) {
             Label sinAlertas = new Label("Sin alertas por ahora.");
@@ -399,6 +530,100 @@ public class DashboardController {
             listaAlertas.getChildren().add(sinAlertas);
         }
     }
+
+    private String plural(int cantidad, String singular, String plural) {
+        return cantidad + " " + (cantidad == 1 ? singular : plural);
+    }
+
+    // =========================================================
+    // LO QUE CAMBIA SEGÚN EL ROL
+    // =========================================================
+
+    /**
+     * El administrador ve todo. Recepción no ve el dinero acumulado (ingresos de la semana ni la distribución):
+     * solo lo del día, y en lugar del gráfico semanal ve el movimiento de hoy hora por hora.
+     */
+    private void configurarSegunRol() {
+        boolean admin = SesionActual.esAdministrador();
+        mostrar(tarjetaSemana, admin);
+        mostrar(tarjetaDistribucion, admin);
+        lblTituloHoras.setText(admin ? "⏱  Horas de más movimiento" : "⏱  Movimiento de hoy por hora");
+        lblSubtituloHoras.setText("Hoy");
+        // Administrador: los periodos son menús que se pueden elegir. Recepción: solo se ve "Hoy", sin menú.
+        mostrar(lblPeriodoOcupacion, !admin);
+        mostrar(lblSubtituloHoras, !admin);
+        mostrar(mbOcupacion, admin);
+        mostrar(mbHoras, admin);
+        mostrar(mbIngresos, admin);
+        if (admin) {
+            armarPeriodo(mbOcupacion, new int[]{1, 7, 30}, diasOcupacion, dias -> { diasOcupacion = dias; actualizarOcupacion(); });
+            armarPeriodo(mbHoras, new int[]{1, 7, 30}, diasHoras, dias -> { diasHoras = dias; actualizarHoras(); });
+            armarPeriodo(mbIngresos, new int[]{7, 30}, diasIngresos, dias -> { diasIngresos = dias; actualizarIngresos(); });
+        }
+    }
+
+    private void mostrar(Node nodo, boolean visible) {
+        if (nodo != null) {
+            nodo.setVisible(visible);
+            nodo.setManaged(visible);
+        }
+    }
+
+    // =========================================================
+    // TIPO DE CAMBIO (API de la SUNAT vía Decolecta)
+    // =========================================================
+
+    private void cargarTipoCambio() {
+        // al hacer clic en la tarjeta se abre el conversor de dólares y soles
+        cajaTipoCambio.setCursor(javafx.scene.Cursor.HAND);
+        Tooltip.install(cajaTipoCambio, new Tooltip("Clic para convertir dólares y soles"));
+        cajaTipoCambio.setOnMouseClicked(e -> abrirConversor());
+
+        TipoCambio vigente = DecolectaTipoCambioService.vigente();
+        if (vigente != null) {
+            mostrarTipoCambio(vigente);
+            return;
+        }
+        javafx.concurrent.Task<TipoCambio> tarea = DecolectaTipoCambioService.consultarHoy();
+        tarea.setOnSucceeded(e -> mostrarTipoCambio(tarea.getValue()));
+        tarea.setOnFailed(e -> {
+            Registro.fallo("DashboardController.cargarTipoCambio", tarea.getException());
+            TipoCambio anterior = DecolectaTipoCambioService.ultimoConocido();
+            if (anterior != null) {
+                mostrarTipoCambio(anterior);
+                return;
+            }
+            lblTipoCambio.setText("Dólar: no disponible");
+            lblTipoCambioFecha.setText("Sin conexión o sin clave de la API");
+        });
+        Thread hilo = new Thread(tarea, "tipo-cambio");
+        hilo.setDaemon(true);
+        hilo.start();
+    }
+
+    /** Muestra cuántos soles vale 1 dólar: el precio de compra, que es el que usa el hotel. */
+    private void mostrarTipoCambio(TipoCambio tc) {
+        lblTipoCambio.setText(String.format(Locale.US, "1 US$ = S/ %.3f", tc.getCompra()));
+        String fecha = tc.getFecha();
+        try {
+            fecha = LocalDate.parse(tc.getFecha()).format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+        } catch (RuntimeException ignorado) {
+            // si la API manda otro formato de fecha, se muestra tal cual
+        }
+        lblTipoCambioFecha.setText("Precio de compra · SUNAT " + fecha);
+    }
+
+    private void abrirConversor() {
+        try {
+            Navegacion.abrirModal(RUTA_CONVERSOR, "Conversor de dólares");
+        } catch (IOException | SecurityException error) {
+            Alertas.mostrarError("Error", "No se pudo abrir el conversor.\n\n" + error.getMessage());
+        }
+    }
+
+    // =========================================================
+    // GRÁFICO DE MOVIMIENTO POR HORA
+    // =========================================================
 
     private HBox crearAlerta(String color, String texto) {
         Region punto = new Region();
@@ -438,123 +663,8 @@ public class DashboardController {
 
 
     // =========================================================
-    // ESTILO DE LAS MINI-TABLAS (llegadas / mantenimiento)
-    // =========================================================
-
-    private void estilizarMiniTabla(TableView<?> tabla) {
-
-        if (tabla == null) {
-            return;
-        }
-
-        tabla.setStyle("-fx-background-color: transparent; -fx-font-size: 11.5px;");
-
-        aplicarFilasMiniTabla(tabla);
-
-        // Los encabezados de columna del TableView son piezas internas que la piel arma recien
-        // en su primer paso de layout: hace falta esperar un pulso mas alla de "la piel ya existe".
-        EstiloUtil.alArmarPiel(tabla, () -> Platform.runLater(() -> {
-
-            Node fondoEncabezado = tabla.lookup(".column-header-background");
-            if (fondoEncabezado != null) {
-                fondoEncabezado.setStyle("-fx-background-color: transparent;");
-            }
-
-            for (Node encabezado : tabla.lookupAll(".column-header")) {
-                encabezado.setStyle(
-                        "-fx-background-color: transparent; -fx-border-color: transparent transparent #E7E0D3 transparent;");
-            }
-
-            for (Node relleno : tabla.lookupAll(".filler")) {
-                relleno.setStyle(
-                        "-fx-background-color: transparent; -fx-border-color: transparent transparent #E7E0D3 transparent;");
-            }
-
-            for (Node etiqueta : tabla.lookupAll(".column-header .label")) {
-                etiqueta.setStyle("-fx-text-fill: #8A7F70; -fx-font-weight: normal; -fx-font-size: 10.5px;");
-            }
-        }));
-    }
-
-    private <T> void aplicarFilasMiniTabla(TableView<T> tabla) {
-
-        tabla.setFixedCellSize(34);
-
-        tabla.setRowFactory(t -> {
-
-            TableRow<T> fila = new TableRow<>();
-
-            Runnable actualizar = () -> {
-                if (fila.isEmpty()) {
-                    fila.setStyle("");
-                } else if (fila.isSelected()) {
-                    fila.setStyle(FILA_MINI_SELECCIONADA);
-                } else if (fila.getIndex() % 2 != 0) {
-                    fila.setStyle(FILA_MINI_IMPAR);
-                } else {
-                    fila.setStyle(FILA_MINI_NORMAL);
-                }
-            };
-
-            fila.selectedProperty().addListener((obs, antes, ahora) -> actualizar.run());
-            fila.indexProperty().addListener((obs, antes, ahora) -> actualizar.run());
-            fila.itemProperty().addListener((obs, antes, ahora) -> actualizar.run());
-
-            return fila;
-        });
-    }
-
-
-    // =========================================================
     // GRÁFICO DE INGRESOS (últimos 7 días)
     // =========================================================
-
-    private void crearGraficoIngresos(Map<LocalDate, BigDecimal> ingresosPorDia) {
-
-        contenedorGraficoIngresos.getChildren().clear();
-
-        CategoryAxis ejeX = new CategoryAxis();
-
-        NumberAxis ejeY = new NumberAxis();
-
-        AreaChart<String, Number> grafico =
-                new AreaChart<>(ejeX, ejeY);
-
-        grafico.setLegendVisible(false);
-
-        grafico.setAnimated(false);
-
-        grafico.setPrefHeight(230);
-
-        grafico.setStyle("-fx-background-color: transparent; -fx-padding: 0;");
-
-        grafico.setVerticalGridLinesVisible(false);
-
-        ejeY.setLowerBound(0);
-        ejeY.setAutoRanging(false);
-        double maximo = ingresosPorDia.values().stream().mapToDouble(BigDecimal::doubleValue).max().orElse(0);
-        double techo = Math.max(100, Math.ceil((maximo * 1.2) / 100) * 100);
-        ejeY.setUpperBound(techo);
-        ejeY.setTickUnit(techo / 4);
-
-        // Color y tamaño de las etiquetas de los ejes (antes ".income-chart .axis" en el .css)
-        ejeX.setTickLabelFill(Color.web("#A89B89"));
-        ejeY.setTickLabelFill(Color.web("#A89B89"));
-        ejeX.setStyle("-fx-font-size: 10.5px;");
-        ejeY.setStyle("-fx-font-size: 10.5px;");
-        ejeX.setTickMarkVisible(false);
-        ejeY.setTickMarkVisible(false);
-        ejeY.setMinorTickVisible(false);
-
-        XYChart.Series<String, Number> serie = new XYChart.Series<>();
-        for (Map.Entry<LocalDate, BigDecimal> dia : ingresosPorDia.entrySet()) {
-            String etiqueta = dia.getKey().getDayOfWeek().getDisplayName(TextStyle.SHORT, new Locale("es", "PE"));
-            serie.getData().add(new XYChart.Data<>(etiqueta, dia.getValue()));
-        }
-        grafico.getData().add(serie);
-
-        contenedorGraficoIngresos.getChildren().add(grafico);
-    }
 
 
     // =========================================================
@@ -592,125 +702,12 @@ public class DashboardController {
             return;
         }
         try {
-            Navegacion.mostrar(destino);
+            // por el menú del marco, para que el título y la opción marcada cambien con la pantalla
+            if (!PrincipalController.irAPantalla(destino)) {
+                Navegacion.mostrar(destino);
+            }
         } catch (IOException | SecurityException error) {
             Alertas.mostrarError("Navegación", "No se pudo abrir la lista solicitada.");
-        }
-    }
-
-
-    // =========================================================
-    // NOTIFICACIONES
-    // =========================================================
-
-    @FXML
-    private void mostrarNotificaciones() {
-
-        Alertas.mostrarInfo(
-                "Notificaciones",
-                "No tienes nuevas notificaciones."
-        );
-    }
-
-
-    // =========================================================
-    // PERFIL
-    // =========================================================
-
-    @FXML
-    private void verPerfil() {
-
-        String mensaje = "Información del usuario";
-
-        if (SesionActual.getUsuario() != null) {
-
-            mensaje =
-                    "Usuario: "
-                    + SesionActual.getUsuario().getNombreCompleto()
-                    + "\nRol: "
-                    + SesionActual.getUsuario().getRol();
-        }
-
-        Alertas.mostrarInfo(
-                "Mi perfil",
-                mensaje
-        );
-    }
-
-
-    // =========================================================
-    // CONFIGURACIÓN
-    // =========================================================
-
-    @FXML
-    private void verConfiguracion() {
-
-        Alertas.mostrarInfo(
-                "Configuración",
-                "La configuración estará disponible próximamente."
-        );
-    }
-
-
-    // =========================================================
-    // BUSCADOR
-    // =========================================================
-
-    @FXML
-    private void filtrarLlegadas() {
-
-        if (txtBuscar == null) {
-            return;
-        }
-
-        String texto = txtBuscar.getText();
-
-        if (texto == null) {
-            texto = "";
-        }
-
-        texto = texto.trim().toLowerCase(Locale.ROOT);
-
-        if (texto.isEmpty()) {
-            cargarDatos();
-            return;
-        }
-
-        String filtro = texto;
-        tablaLlegadas.getItems().removeIf(r ->
-                !r.getNombreHuesped().toLowerCase(Locale.ROOT).contains(filtro)
-                && !r.getNumeroHabitacion().toLowerCase(Locale.ROOT).contains(filtro));
-    }
-
-
-    // =========================================================
-    // CERRAR SESIÓN
-    // =========================================================
-
-    @FXML
-    private void cerrarSesion() {
-
-        if (Alertas.confirmar(
-                "Cerrar sesión",
-                "¿Seguro que deseas cerrar sesión?"
-        )) {
-
-            SesionActual.cerrar();
-
-            try {
-
-                Navegacion.irA(
-                        "/untrm/hotel_san_antonio/fxml/login/login.fxml"
-                );
-
-            } catch (IOException e) {
-
-                Alertas.mostrarError(
-                        "Error",
-                        "No se pudo volver al Login.\n\n"
-                        + e.getMessage()
-                );
-            }
         }
     }
 }

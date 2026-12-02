@@ -1,11 +1,8 @@
 package untrm.hotel_san_antonio.controlador;
 
 import javafx.concurrent.Task;
-import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
-import javafx.scene.Node;
 import javafx.scene.control.Button;
-import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.ProgressIndicator;
@@ -19,13 +16,12 @@ import javafx.scene.layout.BackgroundRepeat;
 import javafx.scene.layout.BackgroundSize;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
-import untrm.hotel_san_antonio.dao.UsuarioDAO;
+import untrm.hotel_san_antonio.modelo.servicio.CuentaBloqueadaException;
+import untrm.hotel_san_antonio.modelo.servicio.UsuarioService;
 import untrm.hotel_san_antonio.modelo.Usuario;
-import untrm.hotel_san_antonio.util.Alertas;
-import untrm.hotel_san_antonio.util.EstiloUtil;
-import untrm.hotel_san_antonio.util.Navegacion;
-import untrm.hotel_san_antonio.util.PasswordUtil;
-import untrm.hotel_san_antonio.util.SesionActual;
+import untrm.hotel_san_antonio.controlador.util.Alertas;
+import untrm.hotel_san_antonio.controlador.util.Navegacion;
+import untrm.hotel_san_antonio.modelo.seguridad.SesionActual;
 
 import java.io.IOException;
 import java.sql.SQLException;
@@ -45,7 +41,7 @@ public class LoginController {
     private static final String ROL_RECEPCIONISTA = "RECEPCIONISTA";
     private static final String ROL_LIMPIEZA = "LIMPIEZA";
 
-    // "campo" (los contenedores de rol/usuario/contraseña)
+    // "campo" (los contenedores de usuario/contraseña)
     private static final String CAMPO_BASE = "-fx-border-width: 1.2px; -fx-border-radius: 11px; "
             + "-fx-background-radius: 11px; -fx-padding: 6px 12px; -fx-min-height: 54px;";
     private static final String CAMPO_NORMAL = "-fx-background-color: #FBFBFB; -fx-border-color: #D9D9D9; " + CAMPO_BASE;
@@ -69,7 +65,6 @@ public class LoginController {
 
     @FXML private StackPane rootLogin;
     @FXML private TextField txtUsuario;
-    @FXML private ComboBox<String> cmbRol;
     @FXML private PasswordField txtContrasena;
     @FXML private TextField txtContrasenaVisible;
     @FXML private Label lblError;
@@ -78,21 +73,18 @@ public class LoginController {
     @FXML private ProgressIndicator progresoLogin;
     @FXML private HBox contenedorUsuario;
     @FXML private HBox contenedorContrasena;
-    @FXML private HBox contenedorRol;
 
-    private final UsuarioDAO usuarioDAO = new UsuarioDAO();
+    private final UsuarioService usuarioService = new UsuarioService();
 
     // se necesita recordar el error de cada campo para no perderlo cuando solo cambia el foco
-    private boolean errorUsuario, errorContrasena, errorRol;
+    private boolean errorUsuario, errorContrasena;
 
     @FXML
     private void initialize() {
         aplicarFondo();
 
-        cmbRol.setItems(FXCollections.observableArrayList("Administrador", "Recepcionista", "Limpieza"));
         txtContrasenaVisible.textProperty().bindBidirectional(txtContrasena.textProperty());
 
-        cmbRol.valueProperty().addListener((observable, anterior, actual) -> ocultarError());
         txtUsuario.textProperty().addListener((observable, anterior, actual) -> ocultarError());
         txtContrasena.textProperty().addListener((observable, anterior, actual) -> ocultarError());
         txtUsuario.focusedProperty().addListener((observable, anterior, actual) ->
@@ -104,8 +96,6 @@ public class LoginController {
 
         actualizarEstiloCampo(contenedorUsuario, false, false);
         actualizarEstiloCampo(contenedorContrasena, false, false);
-        actualizarEstiloCampo(contenedorRol, false, false);
-
         btnMostrarContrasena.setStyle(BTN_VER);
         btnMostrarContrasena.setOnMouseEntered(e -> btnMostrarContrasena.setStyle(BTN_VER_ACTIVO));
         btnMostrarContrasena.setOnMouseExited(e ->
@@ -119,18 +109,10 @@ public class LoginController {
         btnIngresar.setOnMousePressed(e -> btnIngresar.setTranslateY(1));
         btnIngresar.setOnMouseReleased(e -> btnIngresar.setTranslateY(0));
 
-        // el color de la flechita del combo y el fondo de su lista desplegable son piezas
-        // internas del control: solo se pueden tocar una vez que el combo arma su piel
-        EstiloUtil.alArmarPiel(cmbRol, () -> {
-            Node flecha = cmbRol.lookup(".arrow");
-            if (flecha != null) {
-                flecha.setStyle("-fx-background-color: #B8862D;");
-            }
-        });
     }
 
     private void aplicarFondo() {
-        Image imagen = new Image(getClass().getResource("/untrm/hotel_san_antonio/images/fondo_login.png").toExternalForm());
+        Image imagen = new Image(getClass().getResource("/untrm/hotel_san_antonio/images/fondo_login.jpg").toExternalForm());
         BackgroundSize tamano = new BackgroundSize(BackgroundSize.AUTO, BackgroundSize.AUTO, false, false, false, true);
         rootLogin.setBackground(new Background(new BackgroundImage(imagen,
                 BackgroundRepeat.NO_REPEAT, BackgroundRepeat.NO_REPEAT, BackgroundPosition.CENTER, tamano)));
@@ -142,22 +124,14 @@ public class LoginController {
 
         String usuario = txtUsuario.getText().trim();
         String contrasena = txtContrasena.getText();
-        String rolSeleccionado = obtenerRolSeleccionado();
-
-        if (rolSeleccionado == null) {
-            mostrarError("Selecciona el tipo de usuario.", false, false, true);
-            cmbRol.requestFocus();
-            return;
-        }
-
         if (usuario.isEmpty()) {
-            mostrarError("Ingresa tu usuario.", true, false, false);
+            mostrarError("Ingresa tu usuario.", true, false);
             txtUsuario.requestFocus();
             return;
         }
 
         if (contrasena.isEmpty()) {
-            mostrarError("Ingresa tu contraseña.", false, true, false);
+            mostrarError("Ingresa tu contraseña.", false, true);
             campoContrasenaActivo().requestFocus();
             return;
         }
@@ -166,17 +140,8 @@ public class LoginController {
 
         Task<Usuario> tareaAutenticacion = new Task<Usuario>() {
             @Override
-            protected Usuario call() throws SQLException {
-                Usuario encontrado = usuarioDAO.buscarPorUsuario(usuario);
-                if (encontrado == null
-                        || !PasswordUtil.coincide(contrasena, encontrado.getContrasenaHash())) {
-                    return null;
-                }
-                if (PasswordUtil.esLegacy(encontrado.getContrasenaHash())) {
-                    usuarioDAO.actualizarHashLegacy(encontrado.getIdUsuario(),
-                            encontrado.getContrasenaHash(), PasswordUtil.hash(contrasena));
-                }
-                return encontrado;
+            protected Usuario call() throws Exception {
+                return usuarioService.autenticar(usuario, contrasena);
             }
         };
 
@@ -186,7 +151,7 @@ public class LoginController {
 
             if (encontrado == null) {
                 txtContrasena.clear();
-                mostrarError("Usuario o contraseña incorrectos.", true, true, false);
+                mostrarError("Usuario o contraseña incorrectos.", true, true);
                 campoContrasenaActivo().requestFocus();
                 return;
             }
@@ -197,15 +162,7 @@ public class LoginController {
             if (!ROL_ADMINISTRADOR.equals(rolRegistrado)
                     && !ROL_RECEPCIONISTA.equals(rolRegistrado)
                     && !ROL_LIMPIEZA.equals(rolRegistrado)) {
-                mostrarError("El usuario no tiene un rol autorizado.", true, true, true);
-                return;
-            }
-
-            if (!rolSeleccionado.equals(rolRegistrado)) {
-                txtContrasena.clear();
-                mostrarError("Las credenciales no corresponden al rol seleccionado.",
-                        true, true, true);
-                campoContrasenaActivo().requestFocus();
+                mostrarError("El usuario no tiene un rol autorizado.", true, true);
                 return;
             }
 
@@ -222,6 +179,13 @@ public class LoginController {
         tareaAutenticacion.setOnFailed(evento -> {
             cambiarEstadoCarga(false);
             Throwable error = tareaAutenticacion.getException();
+            if (error instanceof CuentaBloqueadaException bloqueada) {
+                txtContrasena.clear();
+                mostrarError("Cuenta bloqueada por demasiados intentos. Intente de nuevo en "
+                        + bloqueada.getMinutos() + " minuto(s) o pida al administrador que la desbloquee.",
+                        true, true);
+                return;
+            }
             LOG.log(Level.SEVERE, "Falló la autenticación", error);
             Alertas.mostrarError("No se pudo iniciar sesión", mensajeErrorInicio(error));
         });
@@ -232,10 +196,20 @@ public class LoginController {
     }
 
     private String mensajeErrorInicio(Throwable error) {
-        if (error instanceof SQLException sql) {
+        // el grupo de conexiones envuelve el error de MySQL: se busca el SQLException con el estado en la cadena
+        SQLException sql = null;
+        for (Throwable causa = error; causa != null && sql == null; causa = causa.getCause()) {
+            if (causa instanceof SQLException e && e.getSQLState() != null) {
+                sql = e;
+            }
+        }
+        if (sql == null && error instanceof SQLException e) {
+            sql = e;
+        }
+        if (sql != null) {
             String estado = sql.getSQLState();
             if (estado != null && estado.startsWith("08")) {
-                return "No se pudo comunicar con MySQL. Encienda MySQL en XAMPP y compruebe el puerto 3306.";
+                return "No se pudo comunicar con MySQL. Encienda MySQL en XAMPP y compruebe el puerto de db.url en config.properties.";
             }
             if (estado != null && estado.startsWith("28")) {
                 return "MySQL rechazó el usuario o la contraseña configurados en config.properties.";
@@ -267,7 +241,7 @@ public class LoginController {
 
     @FXML private void onOlvidoContrasena() {
         try {
-            Navegacion.abrirModal("/untrm/hotel_san_antonio/fxml/login/recuperacion.fxml",
+            Navegacion.abrirModal("/untrm/hotel_san_antonio/vista/login/recuperacion.fxml",
                     "Recuperar contraseña");
         } catch (IOException error) {
             Alertas.mostrarError("Error", "No se pudo abrir la recuperación de contraseña.");
@@ -276,11 +250,6 @@ public class LoginController {
 
     private TextField campoContrasenaActivo() {
         return btnMostrarContrasena.isSelected() ? txtContrasenaVisible : txtContrasena;
-    }
-
-    private String obtenerRolSeleccionado() {
-        String rol = cmbRol.getValue();
-        return rol == null ? null : rol.trim().toUpperCase();
     }
 
     private String rutaSegunRol(String rol) {
@@ -297,18 +266,15 @@ public class LoginController {
         contenedor.setStyle(error ? CAMPO_ERROR : foco ? CAMPO_FOCO : CAMPO_NORMAL);
     }
 
-    private void mostrarError(String mensaje, boolean nuevoErrorUsuario,
-            boolean nuevoErrorContrasena, boolean nuevoErrorRol) {
+    private void mostrarError(String mensaje, boolean nuevoErrorUsuario, boolean nuevoErrorContrasena) {
         lblError.setText(mensaje);
         lblError.setVisible(true);
         lblError.setManaged(true);
         errorUsuario = nuevoErrorUsuario;
         errorContrasena = nuevoErrorContrasena;
-        errorRol = nuevoErrorRol;
         actualizarEstiloCampo(contenedorUsuario, errorUsuario, txtUsuario.isFocused());
         actualizarEstiloCampo(contenedorContrasena, errorContrasena,
                 txtContrasena.isFocused() || txtContrasenaVisible.isFocused());
-        actualizarEstiloCampo(contenedorRol, errorRol, false);
     }
 
     private void ocultarError() {
@@ -316,11 +282,9 @@ public class LoginController {
         lblError.setManaged(false);
         errorUsuario = false;
         errorContrasena = false;
-        errorRol = false;
         actualizarEstiloCampo(contenedorUsuario, false, txtUsuario.isFocused());
         actualizarEstiloCampo(contenedorContrasena, false,
                 txtContrasena.isFocused() || txtContrasenaVisible.isFocused());
-        actualizarEstiloCampo(contenedorRol, false, false);
     }
 
     private void cambiarEstadoCarga(boolean cargando) {
@@ -333,6 +297,5 @@ public class LoginController {
         txtContrasena.setDisable(cargando);
         txtContrasenaVisible.setDisable(cargando);
         btnMostrarContrasena.setDisable(cargando);
-        cmbRol.setDisable(cargando);
     }
 }

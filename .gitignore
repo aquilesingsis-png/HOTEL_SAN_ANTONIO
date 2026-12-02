@@ -1,4 +1,26 @@
 *.iml
 .idea/
-config.properties
 target/
+
+# Configuracion local: contiene credenciales y tokens de cada instalacion.
+config.properties
+instaladores/
+
+# Configuración externa de cada usuario (se encuentra en %LOCALAPPDATA%).
+credenciales.dat
+
+# Archivos que genera la aplicacion y que llevan datos de huespedes o claves cifradas: no se suben
+registros/
+*.log
+hotel_san_antonio_*.sql
+copias-seguridad-db/
+caja_*.xlsx
+caja_*.pdf
+reporte_*.xlsx
+reporte_*.pdf
+almacen_*.xlsx
+almacen_*.pdf
+comprobante_*.pdf
+
+# credenciales de los respaldos (cada quien tiene las suyas)
+respaldo.cnf

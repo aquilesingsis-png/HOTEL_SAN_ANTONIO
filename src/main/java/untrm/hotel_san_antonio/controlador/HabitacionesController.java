@@ -3,14 +3,16 @@ package untrm.hotel_san_antonio.controlador;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.Label;
 import javafx.scene.layout.VBox;
-import untrm.hotel_san_antonio.dao.HabitacionDAO;
 import untrm.hotel_san_antonio.modelo.CuentaHabitacion;
 import untrm.hotel_san_antonio.modelo.Habitacion;
-import untrm.hotel_san_antonio.servicio.CuentaService;
-import untrm.hotel_san_antonio.servicio.ReservaService;
-import untrm.hotel_san_antonio.util.Alertas;
-import untrm.hotel_san_antonio.util.Navegacion;
+import untrm.hotel_san_antonio.modelo.servicio.CuentaService;
+import untrm.hotel_san_antonio.modelo.servicio.HabitacionService;
+import untrm.hotel_san_antonio.modelo.servicio.EstadiaService;
+import untrm.hotel_san_antonio.controlador.util.Alertas;
+import untrm.hotel_san_antonio.controlador.util.Consulta;
+import untrm.hotel_san_antonio.controlador.util.Navegacion;
 
 import java.io.IOException;
 import java.sql.SQLException;
@@ -26,18 +28,21 @@ import java.util.TreeMap;
  */
 public class HabitacionesController {
 
-    private static final String RUTA_FXML = "/untrm/hotel_san_antonio/fxml/habitaciones/";
+    private static final String RUTA_FXML = "/untrm/hotel_san_antonio/vista/habitaciones/";
 
     @FXML private ComboBox<String> cmbEstado, cmbTipo;
+    @FXML private Label lblResumen;
     @FXML private VBox contenedorPisos;
 
-    private final HabitacionDAO habitacionDAO = new HabitacionDAO();
     private final CuentaService cuentaService = new CuentaService();
-    private final ReservaService reservaService = new ReservaService();
+    private final HabitacionService habitacionService = new HabitacionService();
+    private final EstadiaService estadiaService = new EstadiaService();
 
     private List<Habitacion> habitaciones = new ArrayList<>();
+    private final Consulta<List<Habitacion>> consulta = new Consulta<>();
     private String estadoSeleccionado = null; // null = todos los estados
     private String tipoSeleccionado = null;   // null = todos los tipos
+    private long tiempoRespuestaMs;
 
     @FXML
     public void initialize() {
@@ -53,6 +58,7 @@ public class HabitacionesController {
             estadoSeleccionado = opcion.toUpperCase(); // "Disponible" -> "DISPONIBLE"
         }
         construirTarjetas();
+        actualizarResumen();
     }
 
     @FXML
@@ -60,17 +66,30 @@ public class HabitacionesController {
         String opcion = cmbTipo.getValue();
         tipoSeleccionado = (opcion == null || opcion.equals("Todos")) ? null : opcion;
         construirTarjetas();
+        actualizarResumen();
     }
 
     private void cargarHabitaciones() {
-        try {
-            habitaciones = habitacionDAO.listar();
-        } catch (SQLException e) {
-            Alertas.mostrarError("Error de conexión",
-                    "No se pudieron cargar las habitaciones. Verifica que MySQL/XAMPP esté encendido.\n\n" + e.getMessage());
-            return;
-        }
-        construirTarjetas();
+        long inicio = System.nanoTime();
+        consulta.lanzar(contenedorPisos, () -> habitacionService.listar(),
+                lista -> {
+                    tiempoRespuestaMs = (System.nanoTime() - inicio) / 1_000_000;
+                    habitaciones = lista;
+                    construirTarjetas();
+                    actualizarResumen();
+                },
+                error -> Alertas.mostrarError("Error de conexión",
+                        "No se pudieron cargar las habitaciones. Verifica que MySQL/XAMPP esté encendido.\n\n"
+                        + error.getMessage()));
+    }
+
+    private void actualizarResumen() {
+        long visibles = habitaciones.stream().filter(h ->
+                (estadoSeleccionado == null || estadoSeleccionado.equals(h.getEstado()))
+                && (tipoSeleccionado == null || (h.getTipo() != null
+                && tipoSeleccionado.equals(h.getTipo().getNombre())))).count();
+        lblResumen.setText("Volumen exacto: " + habitaciones.size() + " habitaciones · visibles: "
+                + visibles + " · tiempo de respuesta: " + tiempoRespuestaMs + " ms");
     }
 
     private void construirTarjetas() {
@@ -137,7 +156,7 @@ public class HabitacionesController {
             return;
         }
         try {
-            reservaService.hacerCheckIn(h.getIdHabitacion());
+            estadiaService.hacerCheckIn(h.getIdHabitacion());
             cargarHabitaciones();
             abrirCuenta(h); // al llegar se cobra el 50 % restante
         } catch (IllegalStateException e) {
@@ -154,7 +173,7 @@ public class HabitacionesController {
             if (cuenta == null) {
                 // Figura ocupada pero no hay reserva en check-in (dato inconsistente)
                 if (Alertas.confirmar("Habitación " + h.getNumero(), "La habitación figura como ocupada, pero no tiene una estadía activa registrada.\n\n¿Pasarla a Limpieza?")) {
-                    if (!habitacionDAO.cambiarEstadoSiEs(h.getIdHabitacion(), "OCUPADA", "LIMPIEZA")) {
+                    if (!habitacionService.cambiarEstado(h.getIdHabitacion(), "OCUPADA", "LIMPIEZA", null)) {
                         Alertas.mostrarInfo("Habitación " + h.getNumero(), "El estado de la habitación cambió mientras tanto.");
                     }
                     cargarHabitaciones();
@@ -165,6 +184,9 @@ public class HabitacionesController {
                     RUTA_FXML + "cuenta_habitacion.fxml",
                     "Cuenta de la habitación",
                     controlador -> controlador.iniciar(h, cuenta, this::cargarHabitaciones));
+        } catch (IllegalStateException | IllegalArgumentException | SecurityException e) {
+            Alertas.mostrarInfo("Habitación " + h.getNumero(), e.getMessage());
+            cargarHabitaciones();
         } catch (SQLException | IOException e) {
             Alertas.mostrarError("Error", "No se pudo abrir la cuenta.\n\n" + e.getMessage());
         }
@@ -186,9 +208,12 @@ public class HabitacionesController {
             return;
         }
         try {
-            if (!habitacionDAO.cambiarEstadoSiEs(h.getIdHabitacion(), h.getEstado(), "DISPONIBLE")) {
+            if (!habitacionService.cambiarEstado(h.getIdHabitacion(), h.getEstado(), "DISPONIBLE", null)) {
                 Alertas.mostrarInfo("Habitación " + h.getNumero(), "El estado de la habitación cambió mientras tanto. Se actualizó la lista.");
             }
+            cargarHabitaciones();
+        } catch (IllegalStateException | IllegalArgumentException | SecurityException e) {
+            Alertas.mostrarInfo("Habitación " + h.getNumero(), e.getMessage());
             cargarHabitaciones();
         } catch (SQLException e) {
             Alertas.mostrarError("Error", "No se pudo actualizar el estado.\n\n" + e.getMessage());

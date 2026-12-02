@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="untrm.hotel_san_antonio.controlador.ClientesController" stylesheets="@crm.css" styleClass="crm-root" spacing="16">
+    <padding>
+        <Insets top="22" right="26" bottom="22" left="26"/>
+    </padding>
+    <HBox alignment="CENTER_LEFT" spacing="14">
+        <Label text="♙" styleClass="crm-icon"/>
+        <VBox>
+            <Label text="Gestión de clientes" styleClass="crm-title"/>
+            <Label text="Administra la información de los huéspedes, su historial y programa de fidelización." styleClass="crm-subtitle"/>
+        </VBox>
+        <Region HBox.hgrow="ALWAYS"/>
+        <Button text="＋ Registrar huésped" onAction="#nuevoCliente" styleClass="crm-primary"/>
+    </HBox>
+    <HBox spacing="12">
+        <VBox style="-fx-background-color:#FFF9EF;-fx-border-color:#E8D6B8;-fx-background-radius:12;-fx-border-radius:12;-fx-padding:14;" HBox.hgrow="ALWAYS">
+            <Label text="Total de clientes"/>
+            <Label fx:id="lblTotal" text="0" style="-fx-font-size:25px;-fx-font-weight:bold;-fx-text-fill:#3B210F;"/>
+        </VBox>
+        <VBox style="-fx-background-color:#FFF9EF;-fx-border-color:#E8D6B8;-fx-background-radius:12;-fx-border-radius:12;-fx-padding:14;" HBox.hgrow="ALWAYS">
+            <Label text="Clientes nuevos"/>
+            <Label fx:id="lblNuevos" text="0" style="-fx-font-size:25px;-fx-font-weight:bold;-fx-text-fill:#3B210F;"/>
+        </VBox>
+        <VBox style="-fx-background-color:#FFF9EF;-fx-border-color:#E8D6B8;-fx-background-radius:12;-fx-border-radius:12;-fx-padding:14;" HBox.hgrow="ALWAYS">
+            <Label text="Clientes frecuentes"/>
+            <Label fx:id="lblFrecuentes" text="0" style="-fx-font-size:25px;-fx-font-weight:bold;-fx-text-fill:#3B210F;"/>
+        </VBox>
+        <VBox style="-fx-background-color:#FFF9EF;-fx-border-color:#E8D6B8;-fx-background-radius:12;-fx-border-radius:12;-fx-padding:14;" HBox.hgrow="ALWAYS">
+            <Label text="Clientes VIP"/>
+            <Label fx:id="lblVip" text="0" style="-fx-font-size:25px;-fx-font-weight:bold;-fx-text-fill:#3B210F;"/>
+        </VBox>
+        <VBox style="-fx-background-color:#FFF9EF;-fx-border-color:#E8D6B8;-fx-background-radius:12;-fx-border-radius:12;-fx-padding:14;" HBox.hgrow="ALWAYS">
+            <Label text="Clientes inactivos"/>
+            <Label fx:id="lblInactivos" text="0" style="-fx-font-size:25px;-fx-font-weight:bold;-fx-text-fill:#3B210F;"/>
+        </VBox>
+    </HBox>
+    <HBox spacing="8" styleClass="crm-section">
+        <TextField fx:id="txtBuscar" promptText="Buscar por nombre, documento, teléfono o correo..." HBox.hgrow="ALWAYS" onAction="#buscar" styleClass="crm-filter"/>
+        <Button text="Buscar" onAction="#buscar" styleClass="crm-primary"/>
+        <Button text="Ver perfil" onAction="#abrirPerfil" styleClass="crm-secondary"/>
+        <Button text="▣ Escanear QR" onAction="#escanearQR" styleClass="crm-primary"/>
+        <Button text="▣ Cámara QR" onAction="#escanearQRConCamara" styleClass="crm-primary"/>
+    </HBox>
+    <HBox alignment="CENTER_LEFT">
+        <Label text="☷  Listado de clientes" styleClass="crm-section-title"/>
+        <Region HBox.hgrow="ALWAYS"/>
+        <Label fx:id="lblResumen" styleClass="crm-subtitle"/>
+    </HBox>
+    <TableView fx:id="tabla" VBox.vgrow="ALWAYS" styleClass="crm-table">
+        <placeholder>
+            <Label text="No hay clientes para mostrar"/>
+        </placeholder>
+    </TableView>
+    <HBox alignment="CENTER_LEFT" spacing="12">
+        <Region HBox.hgrow="ALWAYS"/>
+        <Button fx:id="btnAnterior" text="‹ Anterior" onAction="#anterior" styleClass="crm-secondary"/>
+        <Button fx:id="btnSiguiente" text="Siguiente ›" onAction="#siguiente" styleClass="crm-secondary"/>
+    </HBox>
+    <Label fx:id="lblError" style="-fx-text-fill:#B64832;" wrapText="true"/>
+</VBox>

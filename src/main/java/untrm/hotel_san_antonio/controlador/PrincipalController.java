@@ -11,9 +11,11 @@ import javafx.scene.control.ToggleButton;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import untrm.hotel_san_antonio.modelo.Usuario;
-import untrm.hotel_san_antonio.util.Alertas;
-import untrm.hotel_san_antonio.util.Navegacion;
-import untrm.hotel_san_antonio.util.SesionActual;
+import untrm.hotel_san_antonio.modelo.servicio.UsuarioService;
+import untrm.hotel_san_antonio.controlador.util.Alertas;
+import untrm.hotel_san_antonio.controlador.util.EstiloUtil;
+import untrm.hotel_san_antonio.controlador.util.Navegacion;
+import untrm.hotel_san_antonio.modelo.seguridad.SesionActual;
 
 import java.io.IOException;
 import java.time.LocalDate;
@@ -32,11 +34,11 @@ import java.util.Locale;
  */
 public class PrincipalController {
 
-    private static final String RUTA_LOGIN = "/untrm/hotel_san_antonio/fxml/login/login.fxml";
-    private static final String RUTA_MARCO_RECEPCIONISTA = "/untrm/hotel_san_antonio/fxml/principal/principal_recepcionista.fxml";
-    private static final String RUTA_MARCO_ADMIN = "/untrm/hotel_san_antonio/fxml/principal/principal_administrador.fxml";
-    private static final String RUTA_MARCO_LIMPIEZA = "/untrm/hotel_san_antonio/fxml/principal/principal_limpieza.fxml";
-    private static final String RUTA_CARRITO = "/untrm/hotel_san_antonio/fxml/carrito/carrito_tienda.fxml";
+    private static final String RUTA_LOGIN = "/untrm/hotel_san_antonio/vista/login/login.fxml";
+    private static final String RUTA_MARCO_RECEPCIONISTA = "/untrm/hotel_san_antonio/vista/principal/principal_recepcionista.fxml";
+    private static final String RUTA_MARCO_ADMIN = "/untrm/hotel_san_antonio/vista/principal/principal_administrador.fxml";
+    private static final String RUTA_MARCO_LIMPIEZA = "/untrm/hotel_san_antonio/vista/principal/principal_limpieza.fxml";
+    private static final String RUTA_CARRITO = "/untrm/hotel_san_antonio/vista/carrito/carrito_tienda.fxml";
 
     // Botones de opcion (Inicio, Habitaciones, y los de dentro de un submenu)
     private static final String ITEM = "-fx-background-color: transparent; -fx-text-fill: #F3ECDD; -fx-font-size: 14px; "
@@ -47,12 +49,12 @@ public class PrincipalController {
             + "-fx-alignment: CENTER_LEFT; -fx-padding: 11px 16px; -fx-background-radius: 6px; -fx-cursor: hand; -fx-max-width: infinity;";
 
     // Botones dentro de un submenu desplegado: igual, con letra un poco mas chica
-    private static final String SUBITEM = "-fx-background-color: transparent; -fx-text-fill: #F3ECDD; -fx-font-size: 13px; "
-            + "-fx-alignment: CENTER_LEFT; -fx-padding: 8px 14px; -fx-background-radius: 6px; -fx-cursor: hand; -fx-max-width: infinity;";
+    private static final String SUBITEM = "-fx-background-color: transparent; -fx-text-fill: #D9CDB8; -fx-font-size: 13px; "
+            + "-fx-alignment: CENTER_LEFT; -fx-padding: 8px 14px 8px 34px; -fx-background-radius: 6px; -fx-cursor: hand; -fx-max-width: infinity;";
     private static final String SUBITEM_HOVER = "-fx-background-color: #5A3516; -fx-text-fill: #F3ECDD; -fx-font-size: 13px; "
-            + "-fx-alignment: CENTER_LEFT; -fx-padding: 8px 14px; -fx-background-radius: 6px; -fx-cursor: hand; -fx-max-width: infinity;";
+            + "-fx-alignment: CENTER_LEFT; -fx-padding: 8px 14px 8px 34px; -fx-background-radius: 6px; -fx-cursor: hand; -fx-max-width: infinity;";
     private static final String SUBITEM_SELECCIONADO = "-fx-background-color: #704313; -fx-text-fill: white; -fx-font-weight: bold; -fx-font-size: 13px; "
-            + "-fx-alignment: CENTER_LEFT; -fx-padding: 8px 14px; -fx-background-radius: 6px; -fx-cursor: hand; -fx-max-width: infinity;";
+            + "-fx-alignment: CENTER_LEFT; -fx-padding: 8px 14px 8px 34px; -fx-background-radius: 6px; -fx-cursor: hand; -fx-max-width: infinity;";
 
     // Botones que solo despliegan un submenu (ej. "Reservas ▸"): mismo look que ITEM, mas un color
     // distinto cuando una de sus opciones esta abierta ("Reservas" activo aunque este plegado)
@@ -65,6 +67,13 @@ public class PrincipalController {
     @FXML private ToggleButton btnInicio;
     @FXML private Label lblTitulo, lblFecha, lblUsuario, lblRol;
     private ToggleButton ultimaPantalla;
+
+    // Registro de días pasados: el menú se enciende solo cuando hay días sin uso por registrar
+    private static final String RUTA_DIAS_PASADOS = "/untrm/hotel_san_antonio/vista/nuevos/dias/dias_pasados.fxml";
+    private static PrincipalController instancia;
+    private ToggleButton btnDiasPasados;
+    private javafx.animation.Timeline latido;
+    private int ultimoCorteAvisado;
 
     /** FXML del marco que corresponde al rol del usuario que inicio sesion (lo usa el Login). */
     public static String rutaMarco(String rol) {
@@ -89,6 +98,153 @@ public class PrincipalController {
         aplicarEstiloMenu();
         aplicarTransparenciaViewport();
         abrir(btnInicio);
+        iniciarLatido();
+    }
+
+    // ------------------------------------------------------------ días sin uso
+
+    /**
+     * Anota que el sistema está en uso (al abrir y cada 30 minutos). Si faltan días desde la última vez,
+     * se abre el plazo para registrarlos y se avisa una vez en esta sesión.
+     */
+    private void iniciarLatido() {
+        instancia = this;
+        btnDiasPasados = buscarPorRuta(RUTA_DIAS_PASADOS);
+        encenderDiasPasados(false);
+        consultarDiasSinUso(true);
+        marcarNoLlegaron();
+        latido = new javafx.animation.Timeline(new javafx.animation.KeyFrame(
+                javafx.util.Duration.minutes(30), e -> {
+                    consultarDiasSinUso(true);
+                    marcarNoLlegaron();
+                }));
+        latido.setCycleCount(javafx.animation.Timeline.INDEFINITE);
+        latido.play();
+    }
+
+    private void consultarDiasSinUso(boolean avisar) {
+        javafx.concurrent.Task<untrm.hotel_san_antonio.modelo.servicio.DiasSinUsoService.Estado> tarea =
+                new javafx.concurrent.Task<>() {
+            @Override
+            protected untrm.hotel_san_antonio.modelo.servicio.DiasSinUsoService.Estado call() throws Exception {
+                return new untrm.hotel_san_antonio.modelo.servicio.DiasSinUsoService().registrarActividad();
+            }
+        };
+        tarea.setOnSucceeded(e -> aplicarEstadoDias(tarea.getValue(), avisar));
+        Thread hilo = new Thread(tarea, "latido-sistema");
+        hilo.setDaemon(true);
+        hilo.start();
+    }
+
+    /** Las reservas confirmadas que no llegaron pasan solas a canceladas ("No llegó"); solo recepcion y administrador. */
+    private void marcarNoLlegaron() {
+        Usuario actual = SesionActual.getUsuario();
+        if (actual == null || "LIMPIEZA".equals(actual.getRol())) {
+            return;
+        }
+        javafx.concurrent.Task<Integer> tarea = new javafx.concurrent.Task<>() {
+            @Override
+            protected Integer call() throws Exception {
+                return new untrm.hotel_san_antonio.modelo.servicio.EstadiaService().marcarNoLlegaron();
+            }
+        };
+        tarea.setOnFailed(e -> untrm.hotel_san_antonio.modelo.util.Registro.fallo(
+                "PrincipalController.marcarNoLlegaron", tarea.getException()));
+        Thread hilo = new Thread(tarea, "no-llegaron");
+        hilo.setDaemon(true);
+        hilo.start();
+    }
+
+    /**
+     * Abre una pantalla desde dentro de otra (por ejemplo, los «Ver todas» de Inicio) pasando por el menú:
+     * así el título y la opción marcada del menú siempre coinciden con lo que se ve, y se puede volver.
+     *
+     * @return false si el menú de este rol no tiene esa pantalla
+     */
+    public static boolean irAPantalla(String ruta) {
+        return instancia != null && instancia.abrirPorRuta(ruta);
+    }
+
+    private boolean abrirPorRuta(String ruta) {
+        ToggleButton destino = buscarEnMenu(ruta);
+        if (destino == null) {
+            return false;
+        }
+        destino.setSelected(true);
+        Object padre = destino.getParent();
+        boolean enSubmenu = padre instanceof VBox && padre != barraLateral;
+        plegarGrupos(enSubmenu ? (VBox) padre : null);
+        if (enSubmenu) {
+            int posicion = barraLateral.getChildren().indexOf(padre);
+            if (posicion > 0 && barraLateral.getChildren().get(posicion - 1) instanceof Button grupo) {
+                establecerDesplegado(grupo, (Node) padre, true);
+            }
+        }
+        abrir(destino);
+        return true;
+    }
+
+    /** Busca la opción del menú (también dentro de los submenús) que abre esa pantalla. */
+    private ToggleButton buscarEnMenu(String ruta) {
+        for (Node hijo : barraLateral.getChildren()) {
+            if (hijo instanceof ToggleButton boton && ruta.equals(String.valueOf(boton.getUserData()))) {
+                return boton;
+            }
+            if (hijo instanceof VBox submenu) {
+                for (Node sub : submenu.getChildren()) {
+                    if (sub instanceof ToggleButton boton && ruta.equals(String.valueOf(boton.getUserData()))) {
+                        return boton;
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    /** Las pantallas de registro avisan aquí cuando cambia el estado (día completado, plazo reabierto). */
+    public static void refrescarDiasPasados() {
+        if (instancia != null) {
+            instancia.consultarDiasSinUso(false);
+        }
+    }
+
+    private void aplicarEstadoDias(untrm.hotel_san_antonio.modelo.servicio.DiasSinUsoService.Estado estado, boolean avisar) {
+        boolean admin = SesionActual.esAdministrador();
+        boolean activo = estado.abierto() || (admin && estado.puedeReabrir());
+        encenderDiasPasados(activo);
+        if (btnDiasPasados == null || !avisar || !estado.abierto() || estado.idCorte() == ultimoCorteAvisado) {
+            return;
+        }
+        ultimoCorteAvisado = estado.idCorte();
+        DateTimeFormatter corto = DateTimeFormatter.ofPattern("dd/MM");
+        String dias = estado.pendientes().stream().map(d -> d.format(corto))
+                .collect(java.util.stream.Collectors.joining(", "));
+        boolean ir = Alertas.confirmar("Días sin registrar",
+                "El sistema no se usó los días: " + dias + ".\n\nTiene hasta el "
+                + estado.habilitaHasta().format(DateTimeFormatter.ofPattern("dd/MM 'a las' HH:mm"))
+                + " para registrar lo que ocurrió en esos días (ventas del carrito y estadías). "
+                + "Pasado ese plazo, solo el administrador podrá reabrirlo.\n\n¿Quiere registrarlo ahora?");
+        if (ir) {
+            btnDiasPasados.setSelected(true);
+            abrir(btnDiasPasados);
+        }
+    }
+
+    /** El botón queda opaco y sin respuesta mientras no haya nada por registrar. */
+    private void encenderDiasPasados(boolean activo) {
+        if (btnDiasPasados != null) {
+            btnDiasPasados.setDisable(!activo);
+            btnDiasPasados.setOpacity(activo ? 1 : 0.4);
+        }
+    }
+
+    private ToggleButton buscarPorRuta(String ruta) {
+        for (Node hijo : barraLateral.getChildren()) {
+            if (hijo instanceof ToggleButton boton && ruta.equals(String.valueOf(boton.getUserData()))) {
+                return boton;
+            }
+        }
+        return null;
     }
 
     /**
@@ -98,18 +254,7 @@ public class PrincipalController {
      * que se vea del mismo marron que el menu.
      */
     private void aplicarTransparenciaViewport() {
-        if (scrollMenu.getSkin() != null) {
-            teñirViewport();
-        } else {
-            scrollMenu.skinProperty().addListener(new javafx.beans.value.ChangeListener<javafx.scene.control.Skin<?>>() {
-                @Override
-                public void changed(javafx.beans.value.ObservableValue<? extends javafx.scene.control.Skin<?>> obs,
-                                     javafx.scene.control.Skin<?> antes, javafx.scene.control.Skin<?> ahora) {
-                    teñirViewport();
-                    scrollMenu.skinProperty().removeListener(this);
-                }
-            });
-        }
+        EstiloUtil.alArmarPiel(scrollMenu, this::teñirViewport);
     }
 
     private void teñirViewport() {
@@ -278,7 +423,17 @@ public class PrincipalController {
         if (!Alertas.confirmar("Cerrar sesión", "¿Deseas cerrar la sesión?")) {
             return;
         }
+        if (latido != null) {
+            latido.stop();
+        }
+        instancia = null;
+        Usuario saliente = SesionActual.getUsuario();
         SesionActual.cerrar();
+        if (saliente != null) {
+            Thread anotar = new Thread(() -> new UsuarioService().registrarCierreSesion(saliente.getIdUsuario()));
+            anotar.setDaemon(true);
+            anotar.start();
+        }
         try {
             Navegacion.irA(RUTA_LOGIN);
         } catch (IOException e) {

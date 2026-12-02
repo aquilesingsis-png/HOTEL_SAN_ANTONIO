@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.geometry.Insets?>
+<?import java.net.URL?>
+<BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="untrm.hotel_san_antonio.controlador.WhatsAppConfigController"
+            styleClass="crm-root">
+    <stylesheets><URL value="@crm.css"/></stylesheets>
+    <top>
+        <VBox spacing="3" style="-fx-padding:18 26 10 26;">
+            <HBox alignment="CENTER_LEFT" spacing="14">
+                <VBox HBox.hgrow="ALWAYS">
+                    <Label text="WhatsApp Rewards" styleClass="crm-title"/>
+                    <Label text="Gestiona las comunicaciones automáticas de fidelización." styleClass="crm-subtitle"/>
+                </VBox>
+                <Label fx:id="lblIntegracion" text="Inactiva" styleClass="status-warn"/>
+            </HBox>
+        </VBox>
+    </top>
+    <center>
+        <TabPane fx:id="tabsRewards" styleClass="crm-tabs" tabClosingPolicy="UNAVAILABLE">
+            <tabs>
+                <Tab text="Resumen">
+                    <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="crm-scroll">
+                        <content>
+                            <VBox spacing="14" style="-fx-padding:4 26 24 26;">
+                                <HBox spacing="10">
+                                    <VBox styleClass="crm-kpi" HBox.hgrow="ALWAYS"><Label text="Enviados" styleClass="crm-kpi-label"/><Label fx:id="lblEnviados" text="0" styleClass="crm-kpi-value"/></VBox>
+                                    <VBox styleClass="crm-kpi" HBox.hgrow="ALWAYS"><Label text="Entregados" styleClass="crm-kpi-label"/><Label fx:id="lblEntregados" text="0" styleClass="crm-kpi-value"/></VBox>
+                                    <VBox styleClass="crm-kpi" HBox.hgrow="ALWAYS"><Label text="Pendientes" styleClass="crm-kpi-label"/><Label fx:id="lblPendientes" text="0" styleClass="crm-kpi-value"/></VBox>
+                                    <VBox styleClass="crm-kpi" HBox.hgrow="ALWAYS"><Label text="No entregados" styleClass="crm-kpi-label"/><Label fx:id="lblNoEntregados" text="0" styleClass="crm-kpi-value"/></VBox>
+                                </HBox>
+                                <VBox styleClass="crm-section" spacing="10">
+                                    <Label text="Automatizaciones" styleClass="crm-section-title"/>
+                                    <HBox alignment="CENTER_LEFT" spacing="12">
+                                        <VBox HBox.hgrow="ALWAYS">
+                                            <Label text="Ascenso de categoría" style="-fx-font-weight:bold;-fx-text-fill:#3b210f;"/>
+                                            <Label text="Notifica al cliente cuando alcanza un nuevo nivel." styleClass="crm-subtitle"/>
+                                        </VBox>
+                                        <ToggleButton fx:id="tglAscenso" text="Activar" onAction="#alternarIntegracion" styleClass="crm-secondary"/>
+                                    </HBox>
+                                    <Label fx:id="lblAutomatizacionEstado" text="Inactiva" style="-fx-text-fill:#725b45;"/>
+                                </VBox>
+                                <VBox styleClass="crm-section" spacing="8">
+                                    <HBox alignment="CENTER_LEFT"><Label text="Actividad reciente" styleClass="crm-section-title" HBox.hgrow="ALWAYS"/><Label fx:id="lblActividadEstado" text="Sin cargar" styleClass="crm-subtitle"/></HBox>
+                                    <TableView fx:id="tablaActividad" prefHeight="230" styleClass="crm-table"/>
+                                </VBox>
+                            </VBox>
+                        </content>
+                    </ScrollPane>
+                </Tab>
+                <Tab text="Configuración">
+                    <ScrollPane fitToWidth="true" hbarPolicy="NEVER">
+                        <content>
+                            <VBox spacing="14" style="-fx-padding:18 26 24 26;">
+                                <VBox styleClass="crm-section" spacing="10">
+                                    <Label text="Configuración general" styleClass="crm-section-title"/>
+                                    <GridPane hgap="12" vgap="8">
+                                        <columnConstraints><ColumnConstraints prefWidth="155"/><ColumnConstraints hgrow="ALWAYS"/><ColumnConstraints prefWidth="155"/><ColumnConstraints hgrow="ALWAYS"/></columnConstraints>
+                                        <Label text="Nombre comercial"/><TextField fx:id="txtNombre" GridPane.columnIndex="1"/>
+                                        <Label text="Número remitente" GridPane.rowIndex="1"/><TextField fx:id="txtRemitente" GridPane.columnIndex="1" GridPane.rowIndex="1"/>
+                                        <Label text="Modo" GridPane.columnIndex="2"/><ComboBox fx:id="cmbModo" GridPane.columnIndex="3"/>
+                                        <Label text="Integración activa" GridPane.columnIndex="2" GridPane.rowIndex="1"/><CheckBox fx:id="chkActivo" GridPane.columnIndex="3" GridPane.rowIndex="1"/>
+                                    </GridPane>
+                                </VBox>
+                                <VBox styleClass="crm-section" spacing="10">
+                                    <Label text="Plantillas de mensajes" styleClass="crm-section-title"/>
+                                    <GridPane hgap="12" vgap="8">
+                                        <columnConstraints><ColumnConstraints prefWidth="155"/><ColumnConstraints hgrow="ALWAYS"/><ColumnConstraints prefWidth="155"/><ColumnConstraints hgrow="ALWAYS"/></columnConstraints>
+                                        <Label text="Plantilla de prueba"/><TextField fx:id="txtPlantillaPrueba" GridPane.columnIndex="1"/>
+                                        <Label text="Idioma" GridPane.columnIndex="2"/><TextField fx:id="txtIdiomaPrueba" GridPane.columnIndex="3"/>
+                                        <Label text="Plantilla de ascenso" GridPane.rowIndex="1"/><TextField fx:id="txtPlantillaAscenso" GridPane.columnIndex="1" GridPane.rowIndex="1"/>
+                                        <Label text="Idioma" GridPane.columnIndex="2" GridPane.rowIndex="1"/><TextField fx:id="txtIdiomaAscenso" GridPane.columnIndex="3" GridPane.rowIndex="1"/>
+                                    </GridPane>
+                                </VBox>
+                                <TitledPane text="Configuración avanzada" expanded="false" styleClass="crm-section">
+                                    <content><GridPane hgap="12" vgap="8">
+                                        <columnConstraints><ColumnConstraints prefWidth="155"/><ColumnConstraints hgrow="ALWAYS"/><ColumnConstraints prefWidth="155"/><ColumnConstraints hgrow="ALWAYS"/></columnConstraints>
+                                        <Label text="Phone Number ID"/><TextField fx:id="txtPhoneId" GridPane.columnIndex="1"/>
+                                        <Label text="WABA ID" GridPane.columnIndex="2"/><TextField fx:id="txtWabaId" GridPane.columnIndex="3"/>
+                                        <Label text="Graph API" GridPane.rowIndex="1"/><TextField fx:id="txtVersion" GridPane.columnIndex="1" GridPane.rowIndex="1"/>
+                                        <Label text="Credenciales n8n" GridPane.columnIndex="2" GridPane.rowIndex="1"/><Label fx:id="lblCredencial" text="Gestionada en n8n" GridPane.columnIndex="3" GridPane.rowIndex="1"/>
+                                        <Label text="Intervalo de procesamiento" GridPane.rowIndex="2"/><TextField fx:id="txtIntervalo" GridPane.columnIndex="1" GridPane.rowIndex="2"/>
+                                        <Label text="Máximo de intentos" GridPane.columnIndex="2" GridPane.rowIndex="2"/><TextField fx:id="txtIntentos" GridPane.columnIndex="3" GridPane.rowIndex="2"/>
+                                    </GridPane></content>
+                                </TitledPane>
+                                <HBox spacing="8">
+                                    <Button text="Guardar cambios" onAction="#guardar" styleClass="crm-primary"/>
+                                    <Button text="Desactivar integración" onAction="#desactivar" styleClass="crm-secondary"/>
+                                    <Button text="Administrar credenciales" onAction="#abrirCredencialesN8n" styleClass="crm-secondary"/>
+                                    <Label fx:id="lblEstado" text="Pendiente" style="-fx-padding:9 0 0 8;-fx-text-fill:#725b45;"/>
+                                </HBox>
+                            </VBox>
+                        </content>
+                    </ScrollPane>
+                </Tab>
+                <Tab text="Historial">
+                    <VBox spacing="10" style="-fx-padding:18 26 24 26;">
+                        <HBox spacing="8">
+                            <TextField fx:id="txtBuscarHistorial" promptText="Buscar cliente" HBox.hgrow="ALWAYS"/>
+                            <ComboBox fx:id="cmbEstadoHistorial" prefWidth="150"/>
+                            <DatePicker fx:id="dpDesde" promptText="Desde"/>
+                            <DatePicker fx:id="dpHasta" promptText="Hasta"/>
+                            <Button text="Buscar" onAction="#cargarHistorial" styleClass="crm-primary"/>
+                        </HBox>
+                        <TableView fx:id="tablaHistorial" styleClass="crm-table" VBox.vgrow="ALWAYS"/>
+                    </VBox>
+                </Tab>
+                <Tab text="Pruebas">
+                    <ScrollPane fitToWidth="true" hbarPolicy="NEVER">
+                        <content>
+                            <VBox spacing="14" style="-fx-padding:18 26 24 26;">
+                                <VBox styleClass="crm-section" spacing="9">
+                                    <Label text="Destinatarios autorizados" styleClass="crm-section-title"/>
+                                    <Label text="La autorización local no sustituye la autorización requerida por Meta." styleClass="crm-subtitle"/>
+                                    <TableView fx:id="tablaNumeros" prefHeight="190" styleClass="crm-table">
+                                        <columns>
+                                            <TableColumn fx:id="colNombre" text="Nombre" prefWidth="200"/>
+                                            <TableColumn fx:id="colTelefono" text="Número telefónico" prefWidth="180"/>
+                                            <TableColumn fx:id="colEstadoMeta" text="Autorización Meta" prefWidth="160"/>
+                                            <TableColumn fx:id="colEstadoLocal" text="Estado local" prefWidth="140"/>
+                                        </columns>
+                                    </TableView>
+                                    <HBox spacing="8"><Button text="Agregar" onAction="#agregarDestinatario" styleClass="crm-primary"/><Button text="Editar" onAction="#editarDestinatario" styleClass="crm-secondary"/><Button text="Activar / desactivar" onAction="#alternarDestinatario" styleClass="crm-secondary"/><Button text="Confirmar autorización Meta" onAction="#confirmarAutorizacionMeta" styleClass="crm-secondary"/></HBox>
+                                </VBox>
+                                <VBox styleClass="crm-section" spacing="9">
+                                    <Label text="Pruebas y diagnóstico" styleClass="crm-section-title"/>
+                                    <GridPane hgap="12" vgap="8">
+                                        <columnConstraints><ColumnConstraints prefWidth="210"/><ColumnConstraints hgrow="ALWAYS"/><ColumnConstraints prefWidth="145"/></columnConstraints>
+                                        <Label text="Cuenta WhatsApp"/><Label fx:id="lblCuentaEstado" text="Sin verificar" GridPane.columnIndex="1"/><Button text="Verificar cuenta" onAction="#verificarCuenta" GridPane.columnIndex="2" styleClass="crm-secondary"/>
+                                        <Label text="Conexión de datos" GridPane.rowIndex="1"/><Label fx:id="lblDatosEstado" text="Sin verificar" GridPane.columnIndex="1" GridPane.rowIndex="1"/><Button text="Verificar conexión" onAction="#verificarDatos" GridPane.columnIndex="2" GridPane.rowIndex="1" styleClass="crm-secondary"/>
+                                        <Label text="Servicio de automatización" GridPane.rowIndex="2"/><Label fx:id="lblAutomatizacionEstado" text="Sin verificar" GridPane.columnIndex="1" GridPane.rowIndex="2"/><Button text="Verificar servicio" onAction="#verificarAutomatizacion" GridPane.columnIndex="2" GridPane.rowIndex="2" styleClass="crm-secondary"/>
+                                        <Label text="Webhook" GridPane.rowIndex="3"/><Label fx:id="lblWebhookEstado" text="No consultado" GridPane.columnIndex="1" GridPane.rowIndex="3"/><Button text="Consultar estado" onAction="#consultarWebhook" GridPane.columnIndex="2" GridPane.rowIndex="3" styleClass="crm-secondary"/>
+                                    </GridPane>
+                                    <Label fx:id="lblDiagnostico" text="Diagnóstico no ejecutado" wrapText="true" style="-fx-text-fill:#725b45;"/>
+                                    <HBox spacing="8"><Button text="Enviar mensaje de prueba" onAction="#enviarPrueba" styleClass="crm-primary"/><Button text="Administrar credenciales" onAction="#abrirCredencialesN8n" styleClass="crm-secondary"/></HBox>
+                                </VBox>
+                            </VBox>
+                        </content>
+                    </ScrollPane>
+                </Tab>
+            </tabs>
+        </TabPane>
+    </center>
+</BorderPane>
+

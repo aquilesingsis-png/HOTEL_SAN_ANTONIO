@@ -18,21 +18,22 @@ import javafx.scene.control.TextFormatter;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
-import untrm.hotel_san_antonio.dao.HabitacionDAO;
-import untrm.hotel_san_antonio.dao.HuespedDAO;
-import untrm.hotel_san_antonio.controlador.Reserva.HuespedesAdicionales;
+import untrm.hotel_san_antonio.modelo.servicio.HuespedService;
 import untrm.hotel_san_antonio.modelo.Empresa;
 import untrm.hotel_san_antonio.modelo.Habitacion;
 import untrm.hotel_san_antonio.modelo.Huesped;
 import untrm.hotel_san_antonio.modelo.Pago;
 import untrm.hotel_san_antonio.modelo.Reserva;
-import untrm.hotel_san_antonio.servicio.ConflictoFechasException;
-import untrm.hotel_san_antonio.servicio.ReniecService;
-import untrm.hotel_san_antonio.servicio.ReservaService;
-import untrm.hotel_san_antonio.servicio.SunatRucService;
-import untrm.hotel_san_antonio.util.Alertas;
-import untrm.hotel_san_antonio.util.CampoValidacion;
-import untrm.hotel_san_antonio.util.Validador;
+import untrm.hotel_san_antonio.modelo.servicio.ConflictoFechasException;
+import untrm.hotel_san_antonio.modelo.servicio.ReniecService;
+import untrm.hotel_san_antonio.modelo.servicio.HabitacionService;
+import untrm.hotel_san_antonio.modelo.servicio.EstadiaService;
+import untrm.hotel_san_antonio.modelo.servicio.ReservaService;
+import untrm.hotel_san_antonio.controlador.util.Alertas;
+import untrm.hotel_san_antonio.controlador.util.CampoValidacion;
+import untrm.hotel_san_antonio.controlador.util.ConsultaApi;
+import untrm.hotel_san_antonio.controlador.util.SoloLectura;
+import untrm.hotel_san_antonio.modelo.util.Validador;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -42,6 +43,10 @@ import java.time.temporal.ChronoUnit;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
+import untrm.hotel_san_antonio.modelo.util.Registro;
+import untrm.hotel_san_antonio.modelo.servicio.CredencialQRService;
+import untrm.hotel_san_antonio.modelo.servicio.FidelizacionService;
+import untrm.hotel_san_antonio.controlador.util.Navegacion;
 
 /**
  * Ventana "Registrar huesped y reserva": se abre al hacer clic en una habitacion
@@ -50,15 +55,10 @@ import java.util.Map;
 public class ReservaFormController {
 
     private static final Map<String, String> TIPOS_DOC = new LinkedHashMap<>();
-    private static final Map<String, String> CANALES = new LinkedHashMap<>();
     private static final Map<String, String> METODOS = new LinkedHashMap<>();
     static {
         TIPOS_DOC.put("DNI", "DNI");
         TIPOS_DOC.put("Pasaporte", "PASAPORTE");
-        CANALES.put("Presencial", "PRESENCIAL");
-        CANALES.put("Teléfono", "TELEFONO");
-        CANALES.put("WhatsApp", "WHATSAPP");
-        CANALES.put("Booking", "BOOKING");
         METODOS.put("Efectivo", "EFECTIVO");
         METODOS.put("Yape", "YAPE");
         METODOS.put("Transferencia", "TRANSFERENCIA");
@@ -68,7 +68,7 @@ public class ReservaFormController {
     private static final BigDecimal MITAD = new BigDecimal("0.50");
 
     @FXML private Label lblTitulo, lblEstadoHab;
-    @FXML private ComboBox<String> cmbTipoDoc, cmbCanal, cmbMetodo;
+    @FXML private ComboBox<String> cmbTipoDoc, cmbMetodo;
     @FXML private TextField txtDocumento, txtNombres, txtApellidos, txtPais, txtTelefono, txtEmail, txtAdelanto;
     @FXML private Button btnBuscarDoc, btnBuscarRuc, btnCancelar, btnGuardar;
     @FXML private DatePicker dpIngreso, dpSalida;
@@ -77,18 +77,22 @@ public class ReservaFormController {
     @FXML private ComboBox<String> cmbMetodo2;
     @FXML private TextField txtMonto2;
     @FXML private GridPane boxSegundoPago;
-    @FXML private CheckBox chkEmpresa, chkDividirPago;
+    @FXML private CheckBox chkEmpresa, chkDividirPago, chkRewards;
     @FXML private VBox boxEmpresa;
     @FXML private TextField txtRuc, txtRazonSocial, txtDireccionFiscal;
     @FXML private Label lblHabNumero, lblHabTipo, lblHabCapacidad, lblHabTarifa, lblHabIncluye;
     @FXML private Label lblResCalculo, lblResTotal, lblResMinimo, lblResSaldo;
     @FXML private ScrollPane scrollForm;
     @FXML private Spinner<Integer> spHuespedes;
+    @FXML private Label lblAvisoCapacidad;
     @FXML private VBox contenedorAcompanantes;
 
-    private final HuespedDAO huespedDAO = new HuespedDAO();
+    private final HuespedService huespedService = new HuespedService();
     private final ReservaService reservaService = new ReservaService();
-    private final HabitacionDAO habitacionDAO = new HabitacionDAO();
+    private final EstadiaService estadiaService = new EstadiaService();
+    private final HabitacionService habitacionService = new HabitacionService();
+    private final FidelizacionService fidelizacionService = new FidelizacionService();
+    private final CredencialQRService credencialQRService = new CredencialQRService();
     private HuespedesAdicionales acompanantes;
 
     private Habitacion habitacion;
@@ -97,30 +101,51 @@ public class ReservaFormController {
 
     @FXML
     public void initialize() {
+        configurarHuespedes();
+        configurarListasIniciales();
+        configurarFechas();
+        configurarFormatosDeCampos();
+        configurarPagoDividido();
+        configurarLimitesYEmpresa();
+    }
+
+    /** Las personas que ingresan y el aspecto del botón de guardar. */
+    private void configurarHuespedes() {
         acompanantes = new HuespedesAdicionales(contenedorAcompanantes);
         spHuespedes.setValueFactory(new SpinnerValueFactory.IntegerSpinnerValueFactory(1, 1, 1));
         spHuespedes.valueProperty().addListener((obs, antes, ahora) -> acompanantes.actualizar(ahora));
         acompanantes.actualizar(1);
-        untrm.hotel_san_antonio.util.EstiloBoton.aplicarHoverPrimario(btnGuardar);
+        untrm.hotel_san_antonio.controlador.util.EstiloBotones.hoverPrimario(btnGuardar);
+    }
+
+    /** Los valores con que arrancan las listas y el país. */
+    private void configurarListasIniciales() {
         cmbTipoDoc.getItems().addAll(TIPOS_DOC.keySet());
         cmbTipoDoc.setValue("DNI");
-        cmbCanal.getItems().addAll(CANALES.keySet());
-        cmbCanal.setValue("Presencial");
         cmbMetodo.getItems().addAll(METODOS.keySet());
         cmbMetodo.setValue("Efectivo");
         cmbMetodo2.getItems().addAll(METODOS.keySet());
         cmbMetodo2.setValue("Yape");
         txtPais.setText("Perú");
 
+        // al cambiar el DNI se vuelven a abrir los nombres hasta que se busque otra vez
+        txtDocumento.textProperty().addListener((obs, antes, ahora) -> bloquearIdentidad(false));
+    }
+
+    /** Ingreso siempre hoy; salida desde mañana. Si cambian las fechas se recalcula el total. */
+    private void configurarFechas() {
         dpIngreso.setEditable(false);
         dpSalida.setEditable(false);
         dpIngreso.setValue(LocalDate.now());
+        // Habitaciones es para quien llega ahora: el ingreso es siempre hoy (las reservas futuras van en Nueva reserva)
+        dpIngreso.setDisable(true);
+        dpIngreso.setStyle(dpIngreso.getStyle() + " -fx-opacity: 1;");
         dpSalida.setValue(LocalDate.now().plusDays(1));
         dpIngreso.setDayCellFactory(dp -> new DateCell() {
             @Override
             public void updateItem(LocalDate fecha, boolean vacio) {
                 super.updateItem(fecha, vacio);
-                setDisable(vacio || fecha.isBefore(LocalDate.now()));
+                setDisable(vacio || !fecha.equals(LocalDate.now()));
             }
         });
         dpSalida.setDayCellFactory(dp -> new DateCell() {
@@ -138,7 +163,10 @@ public class ReservaFormController {
             recalcular();
         });
         dpSalida.valueProperty().addListener((obs, antes, ahora) -> recalcular());
+    }
 
+    /** Los campos solo aceptan lo que es válido para cada formato. */
+    private void configurarFormatosDeCampos() {
         // Los campos solo aceptan lo que es valido para cada formato
         txtDocumento.setTextFormatter(new TextFormatter<String>(c -> {
             String texto = c.getControlNewText();
@@ -149,13 +177,16 @@ public class ReservaFormController {
             txtDocumento.clear();
             btnBuscarDoc.setDisable(!"DNI".equals(ahora));
         });
-        txtTelefono.setTextFormatter(new TextFormatter<String>(c -> c.getControlNewText().matches("\\d{0,9}") ? c : null));
+        txtTelefono.setTextFormatter(new TextFormatter<String>(c -> c.getControlNewText().matches("\\d{0,9}|\\+\\d{0,15}") ? c : null));
         txtRuc.setTextFormatter(new TextFormatter<String>(c -> c.getControlNewText().matches("\\d{0,11}") ? c : null));
         txtAdelanto.setTextFormatter(new TextFormatter<String>(c -> c.getControlNewText().matches("\\d{0,6}(\\.\\d{0,2})?") ? c : null));
 
         txtAdelanto.setOnKeyTyped(e -> adelantoManual = true);
         txtAdelanto.textProperty().addListener((obs, antes, ahora) -> actualizarResumen());
+    }
 
+    /** El segundo pago, cuando el cobro se divide en dos métodos. */
+    private void configurarPagoDividido() {
         txtMonto2.setTextFormatter(new TextFormatter<String>(c -> c.getControlNewText().matches("\\d{0,6}(\\.\\d{0,2})?") ? c : null));
         boxSegundoPago.visibleProperty().bind(chkDividirPago.selectedProperty());
         boxSegundoPago.managedProperty().bind(boxSegundoPago.visibleProperty());
@@ -163,7 +194,10 @@ public class ReservaFormController {
         chkDividirPago.selectedProperty().addListener((obs, antes, ahora) -> actualizarResumen());
         cmbMetodo.valueProperty().addListener((obs, antes, ahora) -> actualizarResumen());
         cmbMetodo2.valueProperty().addListener((obs, antes, ahora) -> actualizarResumen());
+    }
 
+    /** Largos máximos de los textos y la parte de la empresa (RUC). */
+    private void configurarLimitesYEmpresa() {
         limitarLargo(txtNombres, 80);
         limitarLargo(txtApellidos, 80);
         limitarLargo(txtPais, 60);
@@ -188,6 +222,11 @@ public class ReservaFormController {
 
         int capacidad = h.getTipo().getCapacidad();
         spHuespedes.setValueFactory(new SpinnerValueFactory.IntegerSpinnerValueFactory(1, capacidad, 1));
+        // si la habitación admite una sola persona, el selector no se mueve y se explica por qué
+        spHuespedes.setDisable(capacidad <= 1);
+        lblAvisoCapacidad.setText(capacidad <= 1
+                ? "Esta habitación admite solo 1 persona."
+                : "Máximo " + capacidad + " personas.");
         acompanantes.actualizar(1);
         lblTitulo.setText("Habitación " + h.getNumero() + " · " + h.getTipo().getNombre() + " · Piso " + h.getPiso());
         lblEstadoHab.setText("● Disponible");
@@ -224,7 +263,7 @@ public class ReservaFormController {
 
     /** Si el ingreso es hoy es un check-in directo: se paga todo. Si no, es una reserva con adelanto. */
     private boolean esCheckin() {
-        return LocalDate.now().equals(dpIngreso.getValue());
+        return true; // el ingreso desde Habitaciones es siempre hoy
     }
 
     /** Monto minimo a pagar ahora: el total en un check-in, el 50 % en una reserva. */
@@ -305,13 +344,14 @@ public class ReservaFormController {
         }
 
         try {
-            Huesped local = huespedDAO.buscarPorDocumento("DNI", dni);
+            Huesped local = huespedService.buscarPorDocumento("DNI", dni);
             if (local != null) {
                 txtNombres.setText(local.getNombres());
                 txtApellidos.setText(local.getApellidos());
                 txtPais.setText(local.getPaisProcedencia());
                 txtTelefono.setText(local.getTelefono() == null ? "" : local.getTelefono());
                 txtEmail.setText(local.getEmail() == null ? "" : local.getEmail());
+                bloquearIdentidad(true);
                 verificarIdentidadExistente(dni);
                 return;
             }
@@ -320,32 +360,29 @@ public class ReservaFormController {
             return;
         }
 
-        Task<Huesped> tarea = ReniecService.consultarDni(dni);
-        btnBuscarDoc.setDisable(true);
-        tarea.setOnSucceeded(e -> {
-            btnBuscarDoc.setDisable(false);
-            Huesped h = tarea.getValue();
-            if (h == null) {
-                CampoValidacion.marcar(txtDocumento, "No se encontraron datos para ese DNI. Puedes completarlos manualmente.");
-            } else {
-                txtNombres.setText(h.getNombres());
-                txtApellidos.setText(h.getApellidos());
-            }
-        });
-        tarea.setOnFailed(e -> {
-            btnBuscarDoc.setDisable(false);
-            Alertas.mostrarInfo("RENIEC", "No se pudo consultar RENIEC (" + causa(tarea.getException()) + ").\nPuedes ingresar los datos manualmente.");
-        });
-        iniciarTarea(tarea);
+        ConsultaApi.dni(dni, btnBuscarDoc,
+                h -> {
+                    txtNombres.setText(h.getNombres());
+                    txtApellidos.setText(h.getApellidos());
+                },
+                () -> CampoValidacion.marcar(txtDocumento, "No se encontraron datos para ese DNI. Puedes completarlos manualmente."),
+                motivo -> Alertas.mostrarInfo("RENIEC", "No se pudo consultar RENIEC (" + motivo + ").\nPuedes ingresar los datos manualmente."));
+    }
+
+    /** Nombres y apellidos de RENIEC o de la base no se editan; si no hay ninguno de los dos, se escriben a mano. */
+    private void bloquearIdentidad(boolean bloqueada) {
+        SoloLectura.aplicar(txtNombres, bloqueada);
+        SoloLectura.aplicar(txtApellidos, bloqueada);
     }
 
     private void verificarIdentidadExistente(String dni) {
         Task<Huesped> consulta = ReniecService.consultarDni(dni);
         consulta.setOnSucceeded(e -> {
-            if (!dni.equals(txtDocumento.getText().trim()) || consulta.getValue() == null) return;
+            Huesped deReniec = consulta.getValue();
+            if (!dni.equals(txtDocumento.getText().trim()) || deReniec == null) return;
             Task<Huesped> actualizar = new Task<>() {
                 @Override protected Huesped call() throws Exception {
-                    return reservaService.reconciliarIdentidadDni(dni, consulta.getValue());
+                    return reservaService.reconciliarIdentidadDni(dni, deReniec);
                 }
             };
             actualizar.setOnSucceeded(ev -> {
@@ -353,11 +390,14 @@ public class ReservaFormController {
                 txtNombres.setText(actualizar.getValue().getNombres());
                 txtApellidos.setText(actualizar.getValue().getApellidos());
             });
-            actualizar.setOnFailed(ev -> Alertas.mostrarAdvertencia("RENIEC",
-                    "Se conservaron los datos locales; no se pudo actualizar la identidad."));
-            iniciarTarea(actualizar);
+            actualizar.setOnFailed(ev -> {
+                Registro.fallo("ReservaFormController.verificarIdentidadExistente", actualizar.getException());
+                Alertas.mostrarAdvertencia("RENIEC",
+                    "Se conservaron los datos locales; no se pudo actualizar la identidad.");
+            });
+            ConsultaApi.iniciar(actualizar);
         });
-        iniciarTarea(consulta);
+        ConsultaApi.iniciar(consulta);
     }
 
     @FXML
@@ -368,33 +408,13 @@ public class ReservaFormController {
             return;
         }
 
-        Task<Empresa> tarea = SunatRucService.consultarRuc(ruc);
-        btnBuscarRuc.setDisable(true);
-        tarea.setOnSucceeded(e -> {
-            btnBuscarRuc.setDisable(false);
-            Empresa emp = tarea.getValue();
-            if (emp == null) {
-                CampoValidacion.marcar(txtRuc, "No se encontraron datos para ese RUC. Puedes completarlos manualmente.");
-            } else {
-                txtRazonSocial.setText(emp.getRazonSocial());
-                txtDireccionFiscal.setText(emp.getDireccion());
-            }
-        });
-        tarea.setOnFailed(e -> {
-            btnBuscarRuc.setDisable(false);
-            Alertas.mostrarInfo("SUNAT", "No se pudo consultar la SUNAT (" + causa(tarea.getException()) + ").\nPuedes ingresar los datos manualmente.");
-        });
-        iniciarTarea(tarea);
-    }
-
-    private void iniciarTarea(Task<?> tarea) {
-        Thread hilo = new Thread(tarea);
-        hilo.setDaemon(true);
-        hilo.start();
-    }
-
-    private String causa(Throwable t) {
-        return t == null || t.getMessage() == null ? "sin conexión" : t.getMessage();
+        ConsultaApi.ruc(ruc, btnBuscarRuc,
+                emp -> {
+                    txtRazonSocial.setText(emp.getRazonSocial());
+                    txtDireccionFiscal.setText(emp.getDireccion());
+                },
+                () -> CampoValidacion.marcar(txtRuc, "No se encontraron datos para ese RUC. Puedes completarlos manualmente."),
+                motivo -> Alertas.mostrarInfo("SUNAT", "No se pudo consultar la SUNAT (" + motivo + ").\nPuedes ingresar los datos manualmente."));
     }
 
     // ------------------------------------------------------------------ guardar
@@ -430,9 +450,8 @@ public class ReservaFormController {
         reserva.setIdHabitacion(habitacion.getIdHabitacion());
         reserva.setFechaCheckin(ingreso);
         reserva.setFechaCheckout(dpSalida.getValue());
-        reserva.setAdelanto(adelanto);
         reserva.setMontoTotal(total);
-        reserva.setCanal(CANALES.get(cmbCanal.getValue()));
+        reserva.setCanal("PRESENCIAL"); // desde Habitaciones el huesped esta en recepcion
         reserva.setNumHuespedes(spHuespedes.getValue());
 
         java.util.List<Huesped> huespedes;
@@ -452,8 +471,9 @@ public class ReservaFormController {
         }
 
         boolean checkin = ingreso.equals(LocalDate.now());
+        int idReserva;
         try {
-            reservaService.registrar(huespedes, empresa, reserva, pagos, checkin);
+            idReserva = reservaService.registrar(huespedes, empresa, reserva, pagos, checkin);
         } catch (ConflictoFechasException e) {
             // la habitacion ya esta reservada en esas fechas: se marcan las dos fechas
             CampoValidacion.marcar(dpIngreso, e.getMessage());
@@ -471,13 +491,59 @@ public class ReservaFormController {
             return;
         }
 
+        Huesped huespedGuardado = null;
+        CredencialQRService.Emision emision = null;
+        String avisoRewards = "";
+        if (chkRewards != null && chkRewards.isSelected()) {
+            try {
+                String tipoDocumento = TIPOS_DOC.get(cmbTipoDoc.getValue());
+                huespedGuardado = huespedService.buscarPorDocumento(tipoDocumento, txtDocumento.getText().trim());
+                if (huespedGuardado == null) throw new IllegalStateException("No se encontró el huésped recién registrado.");
+                boolean pagoCompleto = pagos.stream().map(Pago::getMonto).reduce(BigDecimal.ZERO, BigDecimal::add).compareTo(total) >= 0;
+                try {
+                    if (pagoCompleto) fidelizacionService.acreditarPagoConfirmado(huespedGuardado.getIdHuesped(), idReserva, total);
+                    else avisoRewards = " Los puntos quedan pendientes hasta confirmar el pago completo.";
+                } catch (Exception puntosError) {
+                    avisoRewards = " Los puntos no pudieron acreditarse: " + puntosError.getMessage();
+                    Registro.fallo("ReservaFormController.puntosPostRegistro", puntosError);
+                }
+                try {
+                    if (credencialQRService.activa(huespedGuardado.getIdHuesped()) == null) {
+                        credencialQRService.afiliar(huespedGuardado.getIdHuesped());
+                        emision = credencialQRService.emitir(huespedGuardado.getIdHuesped());
+                    }
+                } catch (Exception qrError) {
+                    avisoRewards += " La tarjeta QR no pudo emitirse: " + qrError.getMessage();
+                    Registro.fallo("ReservaFormController.qrPostRegistro", qrError);
+                }
+            } catch (Exception rewardsError) {
+                avisoRewards = " El alojamiento se registró, pero Rewards no pudo completarse: " + rewardsError.getMessage();
+                Registro.fallo("ReservaFormController.rewardsPostRegistro", rewardsError);
+            }
+        }
+
         Alertas.mostrarInfo(checkin ? "Check-in registrado" : "Reserva guardada",
-                checkin ? "El huésped quedó registrado en la habitación " + habitacion.getNumero() + "."
-                        : "La reserva de la habitación " + habitacion.getNumero() + " quedó confirmada.");
+                (checkin ? "El huésped quedó registrado en la habitación " + habitacion.getNumero() + "."
+                        : "La reserva de la habitación " + habitacion.getNumero() + " quedó confirmada.") + avisoRewards);
         if (alGuardar != null) {
             alGuardar.run();
         }
         cerrar();
+        if (emision != null && huespedGuardado != null) {
+            Huesped finalHuespedGuardado = huespedGuardado;
+            CredencialQRService.Emision finalEmision = emision;
+            javafx.application.Platform.runLater(() -> {
+                try {
+                    Navegacion.abrirVentana("/untrm/hotel_san_antonio/vista/nuevos/crm/perfil_cliente.fxml", "Perfil del cliente", (PerfilClienteController perfil) -> {
+                        perfil.iniciar(finalHuespedGuardado.getIdHuesped());
+                        BigDecimal pagadoFinal = pagos.stream().map(Pago::getMonto).reduce(BigDecimal.ZERO, BigDecimal::add);
+                        perfil.mostrarTarjetaEmitida(finalEmision, finalHuespedGuardado, pagadoFinal, total.subtract(pagadoFinal).max(BigDecimal.ZERO));
+                    });
+                } catch (java.io.IOException | RuntimeException e) {
+                    Registro.fallo("ReservaFormController.abrirTarjetaRewards", e);
+                }
+            });
+        }
     }
 
     // ------------------------------------------------------------ validacion
@@ -521,7 +587,7 @@ public class ReservaFormController {
         }
         String telefono = txtTelefono.getText().trim();
         if (!telefono.isEmpty() && !Validador.esTelefonoValido(telefono)) {
-            invalido(txtTelefono, "El teléfono debe tener 9 dígitos y empezar con 9.");
+            invalido(txtTelefono, Validador.ERROR_TELEFONO);
         }
         String email = txtEmail.getText().trim();
         if (!email.isEmpty() && !Validador.esEmailValido(email)) {
@@ -609,14 +675,14 @@ public class ReservaFormController {
                 return; // canceló o no escribió nada
             }
 
-            java.time.LocalDate proxima = reservaService.proximaReserva(habitacion.getIdHabitacion());
+            java.time.LocalDate proxima = estadiaService.proximaReserva(habitacion.getIdHabitacion());
             String aviso = proxima == null ? "" : "\n\nOjo: la habitación tiene una reserva desde el "
                     + proxima.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")) + ".";
             if (!Alertas.confirmar("Mantenimiento", "¿Poner la habitación " + habitacion.getNumero()
                     + " en mantenimiento por \"" + motivo + "\"? No se podrán registrar huéspedes hasta que termine." + aviso)) {
                 return;
             }
-            if (!habitacionDAO.cambiarEstadoSiEs(habitacion.getIdHabitacion(), "DISPONIBLE", "MANTENIMIENTO", motivo)) {
+            if (!habitacionService.cambiarEstado(habitacion.getIdHabitacion(), "DISPONIBLE", "MANTENIMIENTO", motivo)) {
                 Alertas.mostrarInfo("Mantenimiento", "La habitación ya no está disponible (cambió mientras tenías esta ventana abierta).");
                 if (alGuardar != null) {
                     alGuardar.run();
@@ -628,6 +694,8 @@ public class ReservaFormController {
                 alGuardar.run();
             }
             cerrar();
+        } catch (IllegalStateException | IllegalArgumentException | SecurityException e) {
+            Alertas.mostrarInfo("Mantenimiento", e.getMessage());
         } catch (SQLException e) {
             Alertas.mostrarError("Error", "No se pudo cambiar el estado.\n\n" + e.getMessage());
         }
