@@ -15,7 +15,8 @@
 .crm-table .column-header .label { -fx-text-fill: #4a3524; -fx-font-weight: bold; }
 .crm-table .table-cell { -fx-text-fill:#2f1809; }
 .crm-table .table-row-cell:hover { -fx-background-color:#fff4df; }
-.crm-table .table-row-cell:selected { -fx-background-color:#f4dfb9; -fx-text-fill:#2f1809; }
+.crm-table .table-row-cell:selected { -fx-background-color:#b8862d; -fx-text-fill:white; }
+.crm-table .table-row-cell:selected .table-cell { -fx-text-fill:white; -fx-font-weight:bold; }
 .crm-levels-table .table-cell { -fx-padding:3px 6px; -fx-font-size:12px; }
 .crm-levels-side .crm-section-title { -fx-font-size:15px; }
 .crm-root.crm-compact { -fx-font-size:12px; }
@@ -87,3 +88,5 @@
 .crm-root.crm-compact .crm-insight { -fx-padding:8px; }
 .crm-root.crm-compact .crm-table .table-cell { -fx-font-size:11px; -fx-padding:3px 4px; }
 .crm-root.crm-wide .crm-profile-card { -fx-spacing:12px; }
+.status-ok { -fx-background-color:#d9f3d0; -fx-background-radius:14px; -fx-padding:6px 12px; -fx-text-fill:#28752b; -fx-font-weight:bold; }
+.status-warn { -fx-background-color:#f6e2ad; -fx-background-radius:14px; -fx-padding:6px 12px; -fx-text-fill:#6b4214; -fx-font-weight:bold; }

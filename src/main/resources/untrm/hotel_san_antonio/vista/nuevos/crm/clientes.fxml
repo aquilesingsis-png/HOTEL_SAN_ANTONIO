@@ -41,6 +41,8 @@
         <TextField fx:id="txtBuscar" promptText="Buscar por nombre, documento, teléfono o correo..." HBox.hgrow="ALWAYS" onAction="#buscar" styleClass="crm-filter"/>
         <Button text="Buscar" onAction="#buscar" styleClass="crm-primary"/>
         <Button text="Ver perfil" onAction="#abrirPerfil" styleClass="crm-secondary"/>
+        <Button text="▣ Escanear QR" onAction="#escanearQR" styleClass="crm-primary"/>
+        <Button text="▣ Cámara QR" onAction="#escanearQRConCamara" styleClass="crm-primary"/>
     </HBox>
     <HBox alignment="CENTER_LEFT">
         <Label text="☷  Listado de clientes" styleClass="crm-section-title"/>

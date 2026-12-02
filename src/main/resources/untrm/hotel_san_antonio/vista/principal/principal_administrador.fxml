@@ -98,6 +98,9 @@
 
                     <ToggleButton text="Respaldo" toggleGroup="$grupoMenu"
                                   userData="/untrm/hotel_san_antonio/vista/nuevos/respaldo/respaldo.fxml" onAction="#onMenu"/>
+
+                    <ToggleButton text="WhatsApp Rewards" toggleGroup="$grupoMenu"
+                                  userData="/untrm/hotel_san_antonio/vista/nuevos/crm/whatsapp_config.fxml" onAction="#onMenu"/>
                 </VBox>
             </ScrollPane>
 

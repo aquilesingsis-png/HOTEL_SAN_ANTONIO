@@ -9,6 +9,13 @@ import javafx.scene.control.Label;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
+import javafx.scene.control.TextInputDialog;
+import javafx.scene.image.ImageView;
+import javafx.scene.layout.VBox;
+import javafx.geometry.Pos;
+import javafx.stage.Modality;
+import javafx.stage.Stage;
+import javafx.embed.swing.SwingFXUtils;
 import javafx.animation.PauseTransition;
 import javafx.util.Duration;
 import untrm.hotel_san_antonio.controlador.util.Alertas;
@@ -17,6 +24,8 @@ import untrm.hotel_san_antonio.controlador.util.Navegacion;
 import untrm.hotel_san_antonio.modelo.ClienteResumen;
 import untrm.hotel_san_antonio.modelo.ClienteMetricas;
 import untrm.hotel_san_antonio.modelo.servicio.ClienteCRMService;
+import untrm.hotel_san_antonio.modelo.servicio.CredencialQRService;
+import untrm.hotel_san_antonio.modelo.servicio.CameraQRService;
 
 public class ClientesController {
     private static final String PERFIL = "/untrm/hotel_san_antonio/vista/nuevos/crm/perfil_cliente.fxml";
@@ -26,6 +35,7 @@ public class ClientesController {
     @FXML private Label lblTotal, lblNuevos, lblFrecuentes, lblVip, lblInactivos;
     @FXML private Button btnAnterior, btnSiguiente;
     private final ClienteCRMService servicio = new ClienteCRMService();
+    private final CredencialQRService credencialesQR = new CredencialQRService();
     private final Consulta<Object> consulta = new Consulta<>();
     private int pagina = 1;
     private final int tamanio = 20;
@@ -70,12 +80,62 @@ public class ClientesController {
         catch (Exception e) { Alertas.mostrarError("Clientes", "No se pudo abrir el perfil del cliente.\n\n" + (e.getMessage() == null ? e.toString() : e.getMessage())); }
     }
 
+    /** Lee el texto de lectores USB HID y abre el mismo perfil CRM del huésped identificado. */
+    @FXML private void escanearQR() {
+        TextInputDialog dialogo = new TextInputDialog();
+        dialogo.setTitle("San Antonio Rewards");
+        dialogo.setHeaderText("Escanear tarjeta QR");
+        dialogo.setContentText("Enfoque el lector USB en el campo o pegue el código:");
+        dialogo.getEditor().setPromptText("HSA:1:...");
+        var resultado = dialogo.showAndWait();
+        if (resultado.isEmpty() || resultado.get().trim().isEmpty()) return;
+        try {
+            abrirPerfilPorQR(resultado.get());
+        } catch (SQLException | RuntimeException e) {
+            Alertas.mostrarError("San Antonio Rewards", "No se pudo identificar la tarjeta QR.\n\n"
+                    + (e.getMessage() == null ? e.toString() : e.getMessage()));
+        } catch (IOException e) {
+            Alertas.mostrarError("Clientes", "No se pudo abrir el perfil del cliente.\n\n" + e.getMessage());
+        }
+    }
+
+    @FXML private void escanearQRConCamara() {
+        Stage ventana = new Stage();
+        ventana.setTitle("Escanear QR con cámara");
+        ventana.initModality(Modality.APPLICATION_MODAL);
+        ventana.initOwner(tabla.getScene().getWindow());
+        ImageView vista = new ImageView();
+        vista.setFitWidth(640); vista.setFitHeight(480); vista.setPreserveRatio(true);
+        Label estado = new Label("Apunte la cámara al código QR de San Antonio Rewards.");
+        VBox contenido = new VBox(12, vista, estado);
+        contenido.setAlignment(Pos.CENTER); contenido.setStyle("-fx-padding:16; -fx-background-color:#FBF8F3;");
+        ventana.setScene(new javafx.scene.Scene(contenido, 700, 570));
+        CameraQRService camara = new CameraQRService();
+        ventana.setOnHidden(e -> camara.close());
+        try {
+            camara.iniciar(imagen -> vista.setImage(SwingFXUtils.toFXImage(imagen, null)), texto -> {
+                camara.close(); ventana.close();
+                try { abrirPerfilPorQR(texto); }
+                catch (Exception ex) { Alertas.mostrarError("San Antonio Rewards", ex.getMessage()); }
+            }, ex -> estado.setText("Cámara: " + (ex.getMessage() == null ? "error de captura" : ex.getMessage())));
+            ventana.showAndWait();
+        } catch (Exception ex) {
+            camara.close();
+            Alertas.mostrarError("Cámara QR", ex.getMessage());
+        }
+    }
+
+    private void abrirPerfilPorQR(String contenido) throws SQLException, IOException {
+        int idHuesped = credencialesQR.identificar(contenido);
+        Navegacion.abrirVentana(PERFIL, "Perfil del cliente", (PerfilClienteController c) -> c.iniciar(idHuesped));
+    }
+
     /** Reutiliza el formulario oficial donde el sistema registra un huésped y su primera reserva. */
     @FXML private void nuevoCliente() {
         try {
-            Navegacion.abrirVentana("/untrm/hotel_san_antonio/vista/Reserva/Nueva_reserva.fxml", "Registrar huésped");
+            Navegacion.abrirVentana("/untrm/hotel_san_antonio/vista/habitaciones/habitaciones.fxml", "Habitaciones");
         } catch (IOException | SecurityException e) {
-            Alertas.mostrarError("Registrar huésped", "No se pudo abrir el formulario de registro.\n\n" + e.getMessage());
+            Alertas.mostrarError("Habitaciones", "No se pudo abrir el módulo de habitaciones.\n\n" + e.getMessage());
         }
     }
 

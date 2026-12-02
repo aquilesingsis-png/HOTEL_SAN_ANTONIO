@@ -1,0 +1,621 @@
+{
+  "updatedAt": "2026-12-01T10:50:39.148Z",
+  "createdAt": "2026-12-01T10:50:39.148Z",
+  "id": "7PrtSOGpK4JL5vXs",
+  "name": "SAN ANTONIO REWARDS - WhatsApp Automático",
+  "description": null,
+  "active": false,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 1
+            }
+          ]
+        }
+      },
+      "id": "f63fdc6f-9275-420a-bba5-758dcaa74608",
+      "name": "Schedule Trigger · Cada minuto",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{json:{claimToken:`n8n-${$execution.id}`, ejecutadoEn:new Date().toISOString()}}];"
+      },
+      "id": "f7de39f2-eea7-4480-80d9-d0e0a62d326a",
+      "name": "Generar identificador de procesamiento",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE crm_notificacion n JOIN crm_config_whatsapp c ON c.id_configuracion=1 SET n.estado='PROCESANDO', n.identificador_procesamiento=$1, n.vencimiento_bloqueo=DATE_ADD(NOW(), INTERVAL 5 MINUTE), n.fecha_procesamiento=NOW(), n.intentos=n.intentos+1 WHERE n.id_notificacion IN (SELECT id_notificacion FROM (SELECT n2.id_notificacion FROM crm_notificacion n2 JOIN crm_config_whatsapp c2 ON c2.id_configuracion=1 WHERE n2.canal='WHATSAPP' AND (n2.tipo_evento='PRUEBA_INTEGRACION' AND c2.modo='PRUEBA' OR n2.fecha_programada<=NOW() AND n2.tipo_evento='ASCENSO_CATEGORIA' AND c2.activo=1) AND n2.estado<>'RESULTADO_INCIERTO' AND n2.intentos<COALESCE(c2.max_intentos,3) AND ((n2.tipo_evento='PRUEBA_INTEGRACION' AND c2.modo='PRUEBA') OR (n2.tipo_evento='ASCENSO_CATEGORIA' AND c2.activo=1)) AND (n2.estado='PENDIENTE' OR (n2.estado='PROCESANDO' AND n2.vencimiento_bloqueo<NOW()) OR (n2.estado='ERROR_TEMPORAL' AND n2.proximo_intento<=NOW())) ORDER BY n2.id_notificacion LIMIT 20) seleccion);",
+        "options": {
+          "queryReplacement": "={{[$json.claimToken]}}"
+        }
+      },
+      "id": "29bc225e-58ad-4397-a6ec-37a5718c7a76",
+      "name": "Reclamar notificaciones",
+      "type": "n8n-nodes-base.mySql",
+      "typeVersion": 2.5,
+      "position": [
+        464,
+        80
+      ],
+      "credentials": {
+        "mySql": {
+          "id": "FT54AkWj3TRvUSOZ",
+          "name": "n8n_rewards_mysql"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT n.id_notificacion,n.id_evento,n.id_huesped,n.id_historial_rango,n.tipo_evento,n.estado,n.payload_json,n.intentos,n.identificador_procesamiento,h.nombres,h.apellidos,h.telefono,p.estado_participacion,p.consentimiento_whatsapp,c.activo AS whatsapp_activo,c.modo,c.version_graph,c.phone_number_id,c.plantilla_prueba,c.idioma_prueba,c.plantilla_ascenso,c.idioma_ascenso,c.max_intentos,EXISTS(SELECT 1 FROM crm_whatsapp_numeros_prueba t WHERE t.activo=1 AND t.estado_verificacion='AUTORIZADO' AND (t.telefono_normalizado=h.telefono OR t.telefono_normalizado=CONCAT('+51',RIGHT(REPLACE(REPLACE(REPLACE(REPLACE(h.telefono,' ',''),'-',''),'(',''),')',''),9)))) AS destinatario_prueba FROM crm_notificacion n JOIN huesped h ON h.id_huesped=n.id_huesped JOIN crm_perfil p ON p.id_huesped=n.id_huesped JOIN crm_config_whatsapp c ON c.id_configuracion=1 WHERE n.canal='WHATSAPP' AND n.identificador_procesamiento=$1 AND n.estado='PROCESANDO' AND n.intentos<=COALESCE(c.max_intentos,3) AND ((n.tipo_evento='PRUEBA_INTEGRACION' AND c.modo='PRUEBA') OR (n.tipo_evento='ASCENSO_CATEGORIA' AND c.activo=1)) AND (c.modo='PRODUCCION' OR EXISTS(SELECT 1 FROM crm_whatsapp_numeros_prueba t2 WHERE t2.activo=1 AND t2.estado_verificacion='AUTORIZADO' AND (t2.telefono_normalizado=h.telefono OR t2.telefono_normalizado=CONCAT('+51',RIGHT(REPLACE(REPLACE(REPLACE(REPLACE(h.telefono,' ',''),'-',''),'(',''),')',''),9)))));",
+        "options": {
+          "queryReplacement": "={{[$(\"Generar identificador de procesamiento\").item.json.claimToken]}}"
+        }
+      },
+      "id": "5999173d-3c91-4cb5-bc73-c2ec9dc4547f",
+      "name": "Cargar trabajos reclamados",
+      "type": "n8n-nodes-base.mySql",
+      "typeVersion": 2.5,
+      "position": [
+        704,
+        80
+      ],
+      "credentials": {
+        "mySql": {
+          "id": "FT54AkWj3TRvUSOZ",
+          "name": "n8n_rewards_mysql"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const entradas=$input.all();return entradas.map(entrada=>{const d=entrada.json||{};const raw=String(d.telefono||'').trim();let telefono=raw.replace(/[^0-9+]/g,'');if(/^9\\d{8}$/.test(telefono))telefono='+51'+telefono;const modo=String(d.modo||'PRUEBA').toUpperCase();const prueba=String(d.tipo_evento||'')==='PRUEBA_INTEGRACION';const habilitado=prueba?modo==='PRUEBA':Boolean(d.whatsapp_activo);const consentimiento=Boolean(d.consentimiento_whatsapp);const autorizado=habilitado&&d.estado_participacion==='ACTIVO'&&consentimiento&&(modo==='PRODUCCION'||Boolean(d.destinatario_prueba))&&/^\\+[1-9]\\d{7,14}$/.test(telefono);let p={};try{const rawPayload=d.payload_json;p=typeof rawPayload==='string'?(rawPayload.trim()?JSON.parse(rawPayload):{}):(rawPayload&&typeof rawPayload==='object'?rawPayload:{});}catch(e){p={};}const beneficios=Array.isArray(p.beneficios)?p.beneficios.filter(b=>b&&typeof b==='object'):[];const texto=beneficios.length?beneficios.map(b=>String(b.nombre||'')+(b.condiciones?' ('+b.condiciones+')':'')).join('; '):'Consulta tus beneficios vigentes en recepción.';const plantilla=modo==='PRUEBA'?String(d.plantilla_prueba||'hello_world'):String(d.plantilla_ascenso||'ascenso_categoria_rewards');const idioma=modo==='PRUEBA'?String(d.idioma_prueba||'en_US'):String(d.idioma_ascenso||'es');const nombre=(String(d.nombres||'')+' '+String(d.apellidos||'')).trim();const params=[{type:'text',text:nombre},{type:'text',text:String(p.categoria_anterior||'tu categoría anterior')},{type:'text',text:String(p.categoria_nueva||'nueva categoría')},{type:'text',text:texto},{type:'text',text:String(p.puntos_disponibles==null?0:p.puntos_disponibles)}];const salida={};Object.keys(d).forEach(k=>{salida[k]=d[k];});salida.telefonoNormalizado=telefono;salida.autorizado=autorizado;salida.metaPayload={messaging_product:'whatsapp',to:telefono,type:'template',template:{name:plantilla,language:{code:idioma},components:modo==='PRUEBA'?[]:[{type:'body',parameters:params}]}};return {json:salida};});"
+      },
+      "id": "43a4f9f1-13a7-49f0-9d21-7b3d115633fd",
+      "name": "Validar destinatario y preparar mensaje",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        944,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{$json.autorizado}}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "daf91950-ad63-4920-b818-8cad9184a492",
+      "name": "¿Autorizado para WhatsApp?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1184,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE crm_notificacion SET estado='CANCELADA', fecha_envio=NOW(), fecha_procesamiento=NOW(), vencimiento_bloqueo=NULL, ultimo_error_sanitizado='Sin consentimiento WhatsApp o teléfono válido' WHERE id_notificacion=$1 AND identificador_procesamiento=$2 AND estado='PROCESANDO';",
+        "options": {
+          "queryReplacement": "={{[$json.id_notificacion,$json.identificador_procesamiento]}}"
+        }
+      },
+      "id": "7511a427-5a31-4a18-b2d2-d7457d70f0b8",
+      "name": "Cancelar no autorizado",
+      "type": "n8n-nodes-base.mySql",
+      "typeVersion": 2.5,
+      "position": [
+        1424,
+        256
+      ],
+      "credentials": {
+        "mySql": {
+          "id": "FT54AkWj3TRvUSOZ",
+          "name": "n8n_rewards_mysql"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/{{$json.version_graph || 'v25.0'}}/{{$json.phone_number_id}}/messages",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{$json.metaPayload}}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "4cc57d62-6a1c-48cf-b9a7-f9f2f6900f48",
+      "name": "WhatsApp Business Cloud · Send Template",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1424,
+        0
+      ],
+      "continueOnFail": true,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "SjkOQj3ZvmK0wUqe",
+          "name": "WHATSAPP_META_BEARER"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const entradas=$input.all();return entradas.map(entrada=>{const d=entrada.json||{};const mensajes=Array.isArray(d.messages)?d.messages:[];const ok=mensajes.length>0&&mensajes[0]&&mensajes[0].id;const code=Number(d.statusCode||200);const permanente=[400,401,403,404,422].includes(code);const estado=ok?'ACEPTADA':(permanente?'ERROR_PERMANENTE':'ERROR_TEMPORAL');const error=ok?'':String(d.error&&d.error.message||d.message||'Respuesta sin identificador de Meta').replace(/'/g,'').slice(0,480);const salida={};Object.keys(d).forEach(k=>{salida[k]=d[k];});salida.estado=estado;salida.providerId=ok?mensajes[0].id:'';salida.error=error;return {json:salida};});"
+      },
+      "id": "a0f73f9c-8948-4c58-b81d-723ea9cf76d4",
+      "name": "Clasificar respuesta de Meta",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1664,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE crm_notificacion n JOIN crm_config_whatsapp c ON c.id_configuracion=1 SET n.estado=CASE WHEN $1='ERROR_TEMPORAL' AND n.intentos>=COALESCE(c.max_intentos,3) THEN 'ERROR_PERMANENTE' ELSE $1 END, n.identificador_proveedor=$2, n.fecha_envio=CASE WHEN $1='ACEPTADA' THEN NOW() ELSE n.fecha_envio END, n.proximo_intento=CASE WHEN $1='ERROR_TEMPORAL' AND n.intentos<COALESCE(c.max_intentos,3) THEN DATE_ADD(NOW(), INTERVAL LEAST(POWER(2,n.intentos),60) MINUTE) ELSE NULL END, n.ultimo_error_sanitizado=$3, n.vencimiento_bloqueo=NULL WHERE n.id_notificacion=$4 AND n.identificador_procesamiento=$5 AND n.estado='PROCESANDO';",
+        "options": {
+          "queryReplacement": "={{[$json.estado,$json.providerId || null,$json.error || null,$(\"Validar destinatario y preparar mensaje\").item.json.id_notificacion,$(\"Validar destinatario y preparar mensaje\").item.json.identificador_procesamiento]}}"
+        }
+      },
+      "id": "de5ea7fa-c7c2-4cf8-b1c4-3f57b720ddf7",
+      "name": "Registrar resultado del envío",
+      "type": "n8n-nodes-base.mySql",
+      "typeVersion": 2.5,
+      "position": [
+        1904,
+        0
+      ],
+      "credentials": {
+        "mySql": {
+          "id": "FT54AkWj3TRvUSOZ",
+          "name": "n8n_rewards_mysql"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "rewards-whatsapp-status",
+        "responseMode": "responseNode",
+        "options": {
+          "rawBody": true
+        }
+      },
+      "id": "8d181fe7-895f-4ef0-8de2-74f485923ff9",
+      "name": "Webhook · Estados de Meta",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        704,
+        496
+      ],
+      "webhookId": "70984e74-1b23-48a1-859d-329577b7cf6f"
+    },
+    {
+      "parameters": {
+        "jsCode": "const statuses=$json.body?.entry?.flatMap(e=>e.changes||[]).flatMap(c=>c.value?.statuses||[])||[];return statuses.filter(s=>s&&s.id&&['sent','delivered','read','failed'].includes(String(s.status))).map(s=>{const failed=s.status==='failed';const entregada=s.status==='delivered'||s.status==='read';return {json:{providerId:String(s.id),estado:entregada?'ENTREGADA':(failed?'ERROR_PERMANENTE':'ACEPTADA'),error:failed?String(s.errors?.[0]?.title||s.errors?.[0]?.message||'Error reportado por Meta').replace(/[^a-zA-Z0-9 .,;:_-]/g,'').slice(0,480):'',statusMeta:String(s.status)}};});"
+      },
+      "id": "ec0e455e-fbb6-48d9-b8b1-ff5d4e69df1c",
+      "name": "Interpretar estado de entrega",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        944,
+        496
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE crm_notificacion SET estado=CASE WHEN $1='ENTREGADA' THEN 'ENTREGADA' WHEN $1='ERROR_PERMANENTE' AND estado<>'ENTREGADA' THEN 'ERROR_PERMANENTE' ELSE estado END, fecha_entrega=CASE WHEN $1='ENTREGADA' AND fecha_entrega IS NULL THEN NOW() ELSE fecha_entrega END, ultimo_error_sanitizado=CASE WHEN $1='ERROR_PERMANENTE' THEN $2 ELSE ultimo_error_sanitizado END, vencimiento_bloqueo=NULL WHERE identificador_proveedor=$3 AND estado IN ('ACEPTADA','PROCESANDO','ERROR_TEMPORAL');",
+        "options": {
+          "queryReplacement": "={{[$json.estado,$json.error || null,$json.providerId]}}"
+        }
+      },
+      "id": "2346c05e-b5ae-48a6-81fa-d68771efbc9b",
+      "name": "Registrar entrega de Meta",
+      "type": "n8n-nodes-base.mySql",
+      "typeVersion": 2.5,
+      "position": [
+        1184,
+        496
+      ],
+      "credentials": {
+        "mySql": {
+          "id": "FT54AkWj3TRvUSOZ",
+          "name": "n8n_rewards_mysql"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "rewards-whatsapp-status",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "a2a7b9d0-8f44-4d1e-9c72-4a44f8e2d101",
+      "name": "Webhook · Verificación de Meta",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        704,
+        704
+      ],
+      "webhookId": "b7f7e10a-81f4-4583-9d0a-3d7b7c9f4e01"
+    },
+    {
+      "parameters": {
+        "jsCode": "const q=$json.query||{};const expected=String($env.WHATSAPP_META_VERIFY_TOKEN||'');const mode=String(q['hub.mode']||'');const token=String(q['hub.verify_token']||'');const challenge=String(q['hub.challenge']||'');const ok=Boolean(expected)&&mode==='subscribe'&&token===expected&&challenge.length>0;return [{json:{responseCode:ok?200:403,responseBody:ok?challenge:'forbidden',verified:ok}}];"
+      },
+      "id": "b9d5f4c1-4b1d-4d43-82a8-5d9a0d6e2202",
+      "name": "Validar verificación de Meta",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        944,
+        704
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{$json.responseBody}}",
+        "options": {
+          "responseCode": "={{$json.responseCode || 403}}"
+        }
+      },
+      "id": "c1e6a7d2-7e32-4a7a-9a5b-6f2d3c8b3303",
+      "name": "Responder verificación de Meta",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1184,
+        704
+      ]
+    },
+    {
+      "parameters": {
+            "jsCode": "const crypto=require('crypto');const headers=$json.headers||{};const signature=String(headers['x-hub-signature-256']||headers['X-Hub-Signature-256']||'');const raw=typeof $json.rawBody==='string'?$json.rawBody:'';const secret=String($env.WHATSAPP_META_APP_SECRET||'');let valid=false;if(secret&&raw&&/^sha256=[a-f0-9]{64}$/i.test(signature)){const expected=crypto.createHmac('sha256',secret).update(raw,'utf8').digest('hex');const given=signature.slice(7);valid=crypto.timingSafeEqual(Buffer.from(expected,'hex'),Buffer.from(given,'hex'));}return [{json:{body:$json.body,headers,signatureValid:valid,responseCode:valid?200:401,responseBody:valid?{received:true} : {received:false,error:'Firma inválida'}}}];"
+      },
+      "id": "d3f8b2a1-6c54-4e8d-91b7-7a4e5f9c4404",
+      "name": "Validar firma HMAC de Meta",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        944,
+        496
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{$json.signatureValid}}",
+              "operation": "isTrue"
+            }
+          ]
+        }
+      },
+      "id": "e4a9c3b2-7d65-4f9e-a2c8-8b5f6a0d5505",
+      "name": "¿Firma HMAC válida?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1184,
+        496
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{JSON.stringify($json.responseBody)}}",
+        "options": {
+          "responseCode": "={{$json.responseCode || 401}}"
+        }
+      },
+      "id": "f5b0d4c3-8e76-4a0f-b3d9-9c6a7b1e6606",
+      "name": "Rechazar webhook no autenticado",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1424,
+        592
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{JSON.stringify({received:true})}}",
+        "options": {
+          "responseCode": "200"
+        }
+      },
+      "id": "a6c1e5d4-9f87-4b1a-c4e0-0d7b8c2f7707",
+      "name": "Confirmar recepción de Meta",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1664,
+        400
+      ]
+    }
+  ],
+  "connections": {
+    "Schedule Trigger · Cada minuto": {
+      "main": [
+        [
+          {
+            "node": "Generar identificador de procesamiento",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generar identificador de procesamiento": {
+      "main": [
+        [
+          {
+            "node": "Reclamar notificaciones",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reclamar notificaciones": {
+      "main": [
+        [
+          {
+            "node": "Cargar trabajos reclamados",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cargar trabajos reclamados": {
+      "main": [
+        [
+          {
+            "node": "Validar destinatario y preparar mensaje",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validar destinatario y preparar mensaje": {
+      "main": [
+        [
+          {
+            "node": "¿Autorizado para WhatsApp?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Autorizado para WhatsApp?": {
+      "main": [
+        [
+          {
+            "node": "WhatsApp Business Cloud · Send Template",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Cancelar no autorizado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WhatsApp Business Cloud · Send Template": {
+      "main": [
+        [
+          {
+            "node": "Clasificar respuesta de Meta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clasificar respuesta de Meta": {
+      "main": [
+        [
+          {
+            "node": "Registrar resultado del envío",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook · Estados de Meta": {
+      "main": [
+        [
+          {
+            "node": "Validar firma HMAC de Meta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validar firma HMAC de Meta": {
+      "main": [
+        [
+          {
+            "node": "¿Firma HMAC válida?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Firma HMAC válida?": {
+      "main": [
+        [
+          {
+            "node": "Interpretar estado de entrega",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Rechazar webhook no autenticado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Interpretar estado de entrega": {
+      "main": [
+        [
+          {
+            "node": "Registrar entrega de Meta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Registrar entrega de Meta": {
+      "main": [
+        [
+          {
+            "node": "Confirmar recepción de Meta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook · Verificación de Meta": {
+      "main": [
+        [
+          {
+            "node": "Validar verificación de Meta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validar verificación de Meta": {
+      "main": [
+        [
+          {
+            "node": "Responder verificación de Meta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "staticData": null,
+  "meta": null,
+  "nodeGroups": [],
+  "pinData": {},
+  "versionId": "52635c0f-d23c-41dd-8c79-50bbb228cf27",
+  "activeVersionId": null,
+  "versionCounter": 1,
+  "triggerCount": 0,
+  "sourceWorkflowId": null,
+  "tags": [],
+  "shared": [
+    {
+      "updatedAt": "2026-12-01T10:50:39.154Z",
+      "createdAt": "2026-12-01T10:50:39.154Z",
+      "role": "workflow:owner",
+      "workflowId": "7PrtSOGpK4JL5vXs",
+      "projectId": "GirNwcklYJSE6DRf",
+      "project": {
+        "updatedAt": "2026-11-18T06:33:00.931Z",
+        "createdAt": "2026-11-18T04:59:08.318Z",
+        "id": "GirNwcklYJSE6DRf",
+        "name": "XaoCode XaoCode <xaocode16@gmail.com>",
+        "type": "personal",
+        "icon": null,
+        "description": null,
+        "customTelemetryTags": [],
+        "creatorId": "5646aa9a-b8f3-4e49-a0d7-1e985eae2133"
+      }
+    }
+  ],
+  "versionMetadata": {
+    "name": null,
+    "description": null
+  }
+}
+

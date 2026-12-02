@@ -23,9 +23,11 @@ public class ClienteCRMDAO {
             + "LEFT JOIN (SELECT id_huesped, COUNT(*) estadias, SUM(DATEDIFF(fecha_checkout,fecha_checkin)) noches, "
             + "SUM(monto_total) gasto, MAX(fecha_checkout) ultima_visita FROM reserva WHERE estado='FINALIZADA' GROUP BY id_huesped) r ON r.id_huesped=h.id_huesped "
             + "LEFT JOIN (SELECT id_huesped, SUM(total) gasto FROM venta_tienda WHERE estado='ACTIVA' GROUP BY id_huesped) v ON v.id_huesped=h.id_huesped "
-            + "LEFT JOIN (SELECT id_huesped, SUM(puntos) puntos FROM crm_movimiento_puntos GROUP BY id_huesped) p ON p.id_huesped=h.id_huesped "
+            + "LEFT JOIN (SELECT id_huesped, SUM(CASE WHEN tipo_saldo='CANJEABLE' THEN puntos ELSE 0 END) puntos, "
+            + "SUM(CASE WHEN tipo_saldo='CATEGORIA' OR referencia_unica NOT LIKE '%:CANJEABLE' THEN puntos ELSE 0 END) puntos_categoria "
+            + "FROM crm_movimiento_puntos GROUP BY id_huesped) p ON p.id_huesped=h.id_huesped "
             + "LEFT JOIN crm_nivel n ON n.estado='ACTIVO' AND n.id_nivel=(SELECT n2.id_nivel FROM crm_nivel n2 WHERE n2.estado='ACTIVO' "
-            + "AND n2.estadias_minimas <= COALESCE(r.estadias,0) AND n2.puntos_minimos <= COALESCE(p.puntos,0) ORDER BY n2.orden_nivel DESC LIMIT 1) ";
+            + "AND n2.estadias_minimas <= COALESCE(r.estadias,0) AND n2.puntos_minimos <= COALESCE(p.puntos_categoria,0) ORDER BY n2.orden_nivel DESC LIMIT 1) ";
     private static final String LISTADO = BASE
             + " WHERE (? IS NULL OR ? = '' OR CONCAT(h.nombres,' ',h.apellidos,' ',h.num_documento,' ',"
             + "COALESCE(h.telefono,''),' ',COALESCE(h.email,'')) LIKE ?) ORDER BY nombre LIMIT ? OFFSET ?";
@@ -83,18 +85,32 @@ public class ClienteCRMDAO {
     public List<ConsumoCRM> consumos(Connection c,int id)throws SQLException{List<ConsumoCRM> r=new ArrayList<>();String q="SELECT v.fecha_venta,COALESCE(c.nombre,'Tienda'),COALESCE(p.nombre,'Consumo'),d.subtotal,IF(v.id_comprobante IS NULL,'PENDIENTE','PAGADO') FROM venta_tienda v JOIN detalle_venta d ON d.id_venta=v.id_venta JOIN producto p ON p.id_producto=d.id_producto LEFT JOIN categoria c ON c.id_categoria=p.id_categoria WHERE v.id_huesped=? ORDER BY v.fecha_venta DESC";try(PreparedStatement p=c.prepareStatement(q)){p.setInt(1,id);try(ResultSet s=p.executeQuery()){while(s.next())r.add(new ConsumoCRM(s.getTimestamp(1).toLocalDateTime().toLocalDate(),s.getString(2),s.getString(3),s.getBigDecimal(4),s.getString(5)));}}return r;}
 
     public PerfilCliente perfil(Connection con, int idHuesped) throws SQLException {
-        String sql = "SELECT id_perfil,id_huesped,estado_participacion,canal_contacto,consentimiento_comercial,fecha_consentimiento FROM crm_perfil WHERE id_huesped=?";
+        String sql = "SELECT id_perfil,id_huesped,estado_participacion,canal_contacto,consentimiento_comercial,fecha_consentimiento,consentimiento_whatsapp,fecha_consentimiento_whatsapp,fecha_revocacion_whatsapp FROM crm_perfil WHERE id_huesped=?";
         try (PreparedStatement ps = con.prepareStatement(sql)) { ps.setInt(1,idHuesped); try(ResultSet rs=ps.executeQuery()){
             return rs.next() ? new PerfilCliente(rs.getInt(1),rs.getInt(2),rs.getString(3),rs.getString(4),rs.getBoolean(5),
-                    rs.getTimestamp(6)==null?null:rs.getTimestamp(6).toLocalDateTime()) : null; }}
+                    rs.getTimestamp(6)==null?null:rs.getTimestamp(6).toLocalDateTime(),rs.getBoolean(7),
+                    rs.getTimestamp(8)==null?null:rs.getTimestamp(8).toLocalDateTime(),rs.getTimestamp(9)==null?null:rs.getTimestamp(9).toLocalDateTime()) : null; }}
+        catch (SQLException e) {
+            if (!esMigracionWhatsappPendiente(e)) throw e;
+            String anterior="SELECT id_perfil,id_huesped,estado_participacion,canal_contacto,consentimiento_comercial,fecha_consentimiento FROM crm_perfil WHERE id_huesped=?";
+            try(PreparedStatement ps=con.prepareStatement(anterior)){ps.setInt(1,idHuesped);try(ResultSet rs=ps.executeQuery()){return rs.next()?new PerfilCliente(rs.getInt(1),rs.getInt(2),rs.getString(3),rs.getString(4),rs.getBoolean(5),rs.getTimestamp(6)==null?null:rs.getTimestamp(6).toLocalDateTime()):null;}}
+        }
     }
 
     public void guardarPerfil(Connection con, PerfilCliente p) throws SQLException {
-        String sql = "INSERT INTO crm_perfil(id_huesped,estado_participacion,canal_contacto,consentimiento_comercial,fecha_consentimiento) VALUES(?,?,?,?,?) "
-                + "ON DUPLICATE KEY UPDATE estado_participacion=VALUES(estado_participacion),canal_contacto=VALUES(canal_contacto),consentimiento_comercial=VALUES(consentimiento_comercial),fecha_consentimiento=VALUES(fecha_consentimiento)";
+        String sql = "INSERT INTO crm_perfil(id_huesped,estado_participacion,canal_contacto,consentimiento_comercial,fecha_consentimiento,consentimiento_whatsapp,fecha_consentimiento_whatsapp,fecha_revocacion_whatsapp) VALUES(?,?,?,?,?,?,?,?) "
+                + "ON DUPLICATE KEY UPDATE estado_participacion=VALUES(estado_participacion),canal_contacto=VALUES(canal_contacto),consentimiento_comercial=VALUES(consentimiento_comercial),fecha_consentimiento=VALUES(fecha_consentimiento),consentimiento_whatsapp=VALUES(consentimiento_whatsapp),fecha_consentimiento_whatsapp=VALUES(fecha_consentimiento_whatsapp),fecha_revocacion_whatsapp=VALUES(fecha_revocacion_whatsapp)";
         try (PreparedStatement ps=con.prepareStatement(sql)){ps.setInt(1,p.getIdHuesped());ps.setString(2,p.getEstadoParticipacion());ps.setString(3,p.getCanalContacto());
-            ps.setBoolean(4,p.isConsentimientoComercial()); if(p.getFechaConsentimiento()==null)ps.setNull(5,java.sql.Types.TIMESTAMP);else ps.setTimestamp(5,java.sql.Timestamp.valueOf(p.getFechaConsentimiento()));ps.executeUpdate();}
+            ps.setBoolean(4,p.isConsentimientoComercial()); if(p.getFechaConsentimiento()==null)ps.setNull(5,java.sql.Types.TIMESTAMP);else ps.setTimestamp(5,java.sql.Timestamp.valueOf(p.getFechaConsentimiento()));
+            ps.setBoolean(6,p.isConsentimientoWhatsapp()); if(p.getFechaConsentimientoWhatsapp()==null)ps.setNull(7,java.sql.Types.TIMESTAMP);else ps.setTimestamp(7,java.sql.Timestamp.valueOf(p.getFechaConsentimientoWhatsapp())); if(p.getFechaRevocacionWhatsapp()==null)ps.setNull(8,java.sql.Types.TIMESTAMP);else ps.setTimestamp(8,java.sql.Timestamp.valueOf(p.getFechaRevocacionWhatsapp())); ps.executeUpdate();}
+        catch(SQLException e){
+            if(!esMigracionWhatsappPendiente(e))throw e;
+            String anterior="INSERT INTO crm_perfil(id_huesped,estado_participacion,canal_contacto,consentimiento_comercial,fecha_consentimiento) VALUES(?,?,?,?,?) ON DUPLICATE KEY UPDATE estado_participacion=VALUES(estado_participacion),canal_contacto=VALUES(canal_contacto),consentimiento_comercial=VALUES(consentimiento_comercial),fecha_consentimiento=VALUES(fecha_consentimiento)";
+            try(PreparedStatement ps=con.prepareStatement(anterior)){ps.setInt(1,p.getIdHuesped());ps.setString(2,p.getEstadoParticipacion());ps.setString(3,p.getCanalContacto());ps.setBoolean(4,p.isConsentimientoComercial());if(p.getFechaConsentimiento()==null)ps.setNull(5,java.sql.Types.TIMESTAMP);else ps.setTimestamp(5,java.sql.Timestamp.valueOf(p.getFechaConsentimiento()));ps.executeUpdate();}
+        }
     }
+
+    private boolean esMigracionWhatsappPendiente(SQLException e){String m=e.getMessage()==null?"":e.getMessage().toLowerCase();return m.contains("consentimiento_whatsapp")||m.contains("fecha_consentimiento_whatsapp")||m.contains("fecha_revocacion_whatsapp");}
 
     public static String segmento(int estadias) { return estadias == 0 ? "Nuevo" : estadias >= 10 ? "VIP" : estadias >= 3 ? "Frecuente" : "Activo"; }
 }

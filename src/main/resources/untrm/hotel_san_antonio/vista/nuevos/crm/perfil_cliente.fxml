@@ -105,6 +105,7 @@
                                 <Label fx:id="lblCanal"/>
                                 <Label text="Consentimiento comercial"/>
                                 <Label fx:id="lblConsentimiento"/>
+                                <CheckBox fx:id="chkConsentimientoWhatsapp" text="Autoriza WhatsApp Rewards" onAction="#actualizarConsentimientoWhatsapp"/>
                                 <Button text="🎁 Gestionar beneficio" onAction="#gestionarBeneficio" styleClass="crm-primary"/>
                             </VBox>
                         </HBox>
@@ -314,6 +315,27 @@
                                 <Button text="🎁 Gestionar beneficio" onAction="#gestionarBeneficio" styleClass="crm-primary"/>
                             </VBox>
                         </HBox>
+                        <VBox styleClass="crm-section" spacing="8">
+                            <HBox alignment="CENTER_LEFT">
+                                <Label text="▣ Tarjeta San Antonio Rewards" styleClass="crm-section-title"/>
+                                <Region HBox.hgrow="ALWAYS"/>
+                                <Label fx:id="lblEstadoTarjeta" text="Sin tarjeta" styleClass="crm-subtitle"/>
+                            </HBox>
+                            <HBox spacing="10" alignment="CENTER_LEFT">
+                                <VBox spacing="2" HBox.hgrow="ALWAYS">
+                                    <Label text="Código de socio" styleClass="crm-kpi-label"/>
+                                    <Label fx:id="lblCodigoSocio" text="—" styleClass="crm-small-value"/>
+                                </VBox>
+                                <VBox spacing="2" HBox.hgrow="ALWAYS">
+                                    <Label text="Emisión" styleClass="crm-kpi-label"/>
+                                    <Label fx:id="lblFechaEmision" text="—" styleClass="crm-small-value"/>
+                                </VBox>
+                                <Button fx:id="btnAfiliarRewards" text="Afiliar" onAction="#afiliarRewards" styleClass="crm-secondary"/>
+                                <Button fx:id="btnEmitirTarjetaRewards" text="Emitir e imprimir" onAction="#emitirTarjetaRewards" styleClass="crm-primary"/>
+                                <Button fx:id="btnReimprimirTarjetaRewards" text="Reimprimir / PNG" onAction="#reimprimirTarjetaRewards" styleClass="crm-secondary"/>
+                                <Button fx:id="btnRevocarTarjetaRewards" text="Revocar" onAction="#revocarTarjetaRewards" styleClass="crm-secondary"/>
+                            </HBox>
+                        </VBox>
                         <HBox spacing="10" VBox.vgrow="ALWAYS">
                             <VBox styleClass="crm-section" prefWidth="420" spacing="8" HBox.hgrow="ALWAYS">
                                 <HBox alignment="CENTER_LEFT">

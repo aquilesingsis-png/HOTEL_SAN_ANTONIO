@@ -144,15 +144,17 @@ public class Navegacion {
         ventana.setTitle(titulo);
         ventana.setResizable(true);
         boolean formularioHuesped = rutaFxml.endsWith("Nueva_reserva.fxml");
+        boolean moduloHabitaciones = rutaFxml.endsWith("habitaciones.fxml");
         javafx.geometry.Rectangle2D pantalla = javafx.stage.Screen.getPrimary().getVisualBounds();
-        double anchoInicial = formularioHuesped ? pantalla.getWidth() * 0.88 : 1100;
-        double altoInicial = formularioHuesped ? pantalla.getHeight() * 0.88 : 760;
-        ventana.setMinWidth(formularioHuesped ? Math.min(760, anchoInicial) : 860);
-        ventana.setMinHeight(formularioHuesped ? Math.min(520, altoInicial) : 600);
+        boolean ventanaGrande = formularioHuesped || moduloHabitaciones;
+        double anchoInicial = ventanaGrande ? pantalla.getWidth() * 0.88 : 1100;
+        double altoInicial = ventanaGrande ? pantalla.getHeight() * 0.88 : 760;
+        ventana.setMinWidth(ventanaGrande ? Math.min(760, anchoInicial) : 860);
+        ventana.setMinHeight(ventanaGrande ? Math.min(520, altoInicial) : 600);
         Scene escena = new Scene(raiz, anchoInicial, altoInicial);
         aplicarCss(escena);
         ventana.setScene(escena);
-        if (formularioHuesped) {
+        if (ventanaGrande) {
             ventana.setX(pantalla.getMinX() + (pantalla.getWidth() - anchoInicial) / 2);
             ventana.setY(pantalla.getMinY() + (pantalla.getHeight() - altoInicial) / 2);
         }

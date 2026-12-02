@@ -44,6 +44,9 @@ import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 import untrm.hotel_san_antonio.modelo.util.Registro;
+import untrm.hotel_san_antonio.modelo.servicio.CredencialQRService;
+import untrm.hotel_san_antonio.modelo.servicio.FidelizacionService;
+import untrm.hotel_san_antonio.controlador.util.Navegacion;
 
 /**
  * Ventana "Registrar huesped y reserva": se abre al hacer clic en una habitacion
@@ -74,7 +77,7 @@ public class ReservaFormController {
     @FXML private ComboBox<String> cmbMetodo2;
     @FXML private TextField txtMonto2;
     @FXML private GridPane boxSegundoPago;
-    @FXML private CheckBox chkEmpresa, chkDividirPago;
+    @FXML private CheckBox chkEmpresa, chkDividirPago, chkRewards;
     @FXML private VBox boxEmpresa;
     @FXML private TextField txtRuc, txtRazonSocial, txtDireccionFiscal;
     @FXML private Label lblHabNumero, lblHabTipo, lblHabCapacidad, lblHabTarifa, lblHabIncluye;
@@ -88,6 +91,8 @@ public class ReservaFormController {
     private final ReservaService reservaService = new ReservaService();
     private final EstadiaService estadiaService = new EstadiaService();
     private final HabitacionService habitacionService = new HabitacionService();
+    private final FidelizacionService fidelizacionService = new FidelizacionService();
+    private final CredencialQRService credencialQRService = new CredencialQRService();
     private HuespedesAdicionales acompanantes;
 
     private Habitacion habitacion;
@@ -466,8 +471,9 @@ public class ReservaFormController {
         }
 
         boolean checkin = ingreso.equals(LocalDate.now());
+        int idReserva;
         try {
-            reservaService.registrar(huespedes, empresa, reserva, pagos, checkin);
+            idReserva = reservaService.registrar(huespedes, empresa, reserva, pagos, checkin);
         } catch (ConflictoFechasException e) {
             // la habitacion ya esta reservada en esas fechas: se marcan las dos fechas
             CampoValidacion.marcar(dpIngreso, e.getMessage());
@@ -485,13 +491,59 @@ public class ReservaFormController {
             return;
         }
 
+        Huesped huespedGuardado = null;
+        CredencialQRService.Emision emision = null;
+        String avisoRewards = "";
+        if (chkRewards != null && chkRewards.isSelected()) {
+            try {
+                String tipoDocumento = TIPOS_DOC.get(cmbTipoDoc.getValue());
+                huespedGuardado = huespedService.buscarPorDocumento(tipoDocumento, txtDocumento.getText().trim());
+                if (huespedGuardado == null) throw new IllegalStateException("No se encontró el huésped recién registrado.");
+                boolean pagoCompleto = pagos.stream().map(Pago::getMonto).reduce(BigDecimal.ZERO, BigDecimal::add).compareTo(total) >= 0;
+                try {
+                    if (pagoCompleto) fidelizacionService.acreditarPagoConfirmado(huespedGuardado.getIdHuesped(), idReserva, total);
+                    else avisoRewards = " Los puntos quedan pendientes hasta confirmar el pago completo.";
+                } catch (Exception puntosError) {
+                    avisoRewards = " Los puntos no pudieron acreditarse: " + puntosError.getMessage();
+                    Registro.fallo("ReservaFormController.puntosPostRegistro", puntosError);
+                }
+                try {
+                    if (credencialQRService.activa(huespedGuardado.getIdHuesped()) == null) {
+                        credencialQRService.afiliar(huespedGuardado.getIdHuesped());
+                        emision = credencialQRService.emitir(huespedGuardado.getIdHuesped());
+                    }
+                } catch (Exception qrError) {
+                    avisoRewards += " La tarjeta QR no pudo emitirse: " + qrError.getMessage();
+                    Registro.fallo("ReservaFormController.qrPostRegistro", qrError);
+                }
+            } catch (Exception rewardsError) {
+                avisoRewards = " El alojamiento se registró, pero Rewards no pudo completarse: " + rewardsError.getMessage();
+                Registro.fallo("ReservaFormController.rewardsPostRegistro", rewardsError);
+            }
+        }
+
         Alertas.mostrarInfo(checkin ? "Check-in registrado" : "Reserva guardada",
-                checkin ? "El huésped quedó registrado en la habitación " + habitacion.getNumero() + "."
-                        : "La reserva de la habitación " + habitacion.getNumero() + " quedó confirmada.");
+                (checkin ? "El huésped quedó registrado en la habitación " + habitacion.getNumero() + "."
+                        : "La reserva de la habitación " + habitacion.getNumero() + " quedó confirmada.") + avisoRewards);
         if (alGuardar != null) {
             alGuardar.run();
         }
         cerrar();
+        if (emision != null && huespedGuardado != null) {
+            Huesped finalHuespedGuardado = huespedGuardado;
+            CredencialQRService.Emision finalEmision = emision;
+            javafx.application.Platform.runLater(() -> {
+                try {
+                    Navegacion.abrirVentana("/untrm/hotel_san_antonio/vista/nuevos/crm/perfil_cliente.fxml", "Perfil del cliente", (PerfilClienteController perfil) -> {
+                        perfil.iniciar(finalHuespedGuardado.getIdHuesped());
+                        BigDecimal pagadoFinal = pagos.stream().map(Pago::getMonto).reduce(BigDecimal.ZERO, BigDecimal::add);
+                        perfil.mostrarTarjetaEmitida(finalEmision, finalHuespedGuardado, pagadoFinal, total.subtract(pagadoFinal).max(BigDecimal.ZERO));
+                    });
+                } catch (java.io.IOException | RuntimeException e) {
+                    Registro.fallo("ReservaFormController.abrirTarjetaRewards", e);
+                }
+            });
+        }
     }
 
     // ------------------------------------------------------------ validacion
